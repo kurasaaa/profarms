@@ -156,12 +156,12 @@ Schema changes: add `db/migrations/00N_*.sql`; **take a `pg_dump` backup first**
 - [x] backend entrypoint confirmed (`server.js` → `app.js`)
 - [x] production start/build commands confirmed and simulated (`npm ci --omit=dev`, `npm start`)
 - [x] environment variables documented (`ENVIRONMENT.md`, `.env.example`, `render.yaml`)
-- [ ] database provisioned *(Neon, needs your account)*
+- [x] database provisioned (Neon, Singapore, pooled endpoint — no session state is used, so pooling is safe)
 - [x] migrations automatic (tested on PostgreSQL 18 locally)
-- [ ] persistent storage bucket created *(needs your account)*
+- [x] persistent storage bucket created (R2 `profarms-uploads`, private)
 - [x] CORS configured for the app origin
-- [ ] HTTPS active on the real host
-- [ ] `/api/health` works remotely
-- [ ] authentication, listings, orders, messages, notifications, rider operations, uploads tested **against the real host**
+- [x] HTTPS active on the real host — https://profarms-api.onrender.com (2026-10-01)
+- [x] `/api/health` works remotely
+- [x] authentication, listings, orders, messages, notifications, rider operations, uploads tested **against the real host**: `node tools/smoke-remote.js https://profarms-api.onrender.com` — 18/18 checks passed (2026-10-01). It leaves three `smoke-<time>-*@profarms.test` accounts and one delivered order behind.
 - [ ] logs reviewed after first real traffic
 - [ ] backups configured and a restore tested
