@@ -50,10 +50,12 @@ function trustProxy() {
   return raw; // e.g. "loopback" or a subnet list
 }
 
-// Values pasted into a hosting dashboard often carry stray spaces, quotes or
-// (Neon's "Connect" box) a leading `psql`. Strip those instead of failing.
+// Values pasted into a hosting dashboard often carry stray spaces, quotes,
+// a leading `psql` (Neon's "Connect" box) or `NAME=` (a copied .env line).
+// Strip those instead of failing.
 function pasted(name) {
   let v = String(env[name] || "").trim();
+  v = v.replace(/^export\s+/i, "").replace(new RegExp(`^${name}\\s*=\\s*`, "i"), "").trim();
   v = v.replace(/^psql\s+/i, "").trim();
   v = v.replace(/^(['"])(.*)\1$/s, "$2").trim();
   return v;

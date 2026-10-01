@@ -125,7 +125,10 @@ async function connect() {
     }
     impl = await connectPglite();
   } else {
-    throw new Error("DATABASE_URL must start with postgres:// or postgresql://");
+    // Describe what was received without ever printing a password: only the
+    // first word (up to ':', '/', '@', '=', space) and the length.
+    const head = config.DATABASE_URL.split(/[:/@=\s?]/)[0].slice(0, 20);
+    throw new Error(`DATABASE_URL must start with postgres:// or postgresql:// (got a value starting with "${head}", ${config.DATABASE_URL.length} characters). Paste the whole connection string from Neon -> Connect, e.g. postgresql://USER:PASSWORD@HOST/DB?sslmode=require`);
   }
   return impl;
 }
