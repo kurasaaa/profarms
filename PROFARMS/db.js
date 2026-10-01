@@ -37,8 +37,20 @@ function sslOption() {
   }
 }
 
+// The non-secret parts of DATABASE_URL, for startup logs and error messages.
+function describeUrl() {
+  try {
+    const { parse } = require("pg-connection-string");
+    const c = parse(config.DATABASE_URL);
+    return `host "${c.host}", database "${c.database}", user "${c.user}"`;
+  } catch (err) {
+    return `unparseable (${err.message})`;
+  }
+}
+
 async function connectPostgres() {
   const { Pool } = require("pg");
+  console.log(`[db] connecting to ${describeUrl()}`);
   const pool = new Pool({
     connectionString: config.DATABASE_URL,
     ssl: sslOption(),
@@ -109,7 +121,16 @@ async function connectPglite() {
 async function connect() {
   if (impl) return impl;
   if (isPostgresUrl(config.DATABASE_URL)) {
-    const pgImpl = await connectPostgres();
+    let pgImpl;
+    try {
+      pgImpl = await connectPostgres();
+      await pgImpl.query("SELECT 1");
+    } catch (err) {
+      if (/ENOTFOUND|EAI_AGAIN/.test(err.message)) {
+        throw new Error(`cannot find the database server (${describeUrl()}). Check DATABASE_URL: the part after '@' must be the full Neon host, e.g. ep-xxx.ap-southeast-1.aws.neon.tech`);
+      }
+      throw err;
+    }
     // Names, messages and notification icons contain non-Latin characters
     // (e.g. emoji); a database created with a legacy encoding such as
     // WIN1252/LATIN1 would reject them and make order creation fail.
