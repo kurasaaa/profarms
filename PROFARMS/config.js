@@ -97,12 +97,16 @@ module.exports = {
   S3: {
     bucket: pasted("S3_BUCKET"),
     region: pasted("S3_REGION") || "auto",
-    // The endpoint is the account URL; the bucket goes in S3_BUCKET. A pasted
-    // ".../profarms-uploads" (copied from the bucket's settings page) is cut off.
+    // The endpoint is the account URL; the bucket goes in S3_BUCKET. Also
+    // accepted: a ".../profarms-uploads" suffix (copied from the bucket's
+    // settings page), a host without https://, or just the R2 account ID.
     endpoint: (() => {
-      const e = pasted("S3_ENDPOINT").replace(/\/+$/, "");
+      let e = pasted("S3_ENDPOINT").replace(/\/+$/, "");
       const b = pasted("S3_BUCKET");
-      return b && e.endsWith(`/${b}`) ? e.slice(0, -b.length - 1) : e;
+      if (b && e.endsWith(`/${b}`)) e = e.slice(0, -b.length - 1);
+      if (/^[a-f0-9]{32}$/i.test(e)) e = `${e}.r2.cloudflarestorage.com`;
+      if (e && !/^https?:\/\//i.test(e)) e = `https://${e}`;
+      return e;
     })(),
     accessKeyId: pasted("S3_ACCESS_KEY_ID"),
     secretAccessKey: pasted("S3_SECRET_ACCESS_KEY"),

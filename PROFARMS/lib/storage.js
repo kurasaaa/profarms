@@ -70,6 +70,17 @@ function s3Driver() {
   if (missing.length) {
     throw new Error(`STORAGE_DRIVER=s3 needs ${missing.map((k) => ({ bucket: "S3_BUCKET", accessKeyId: "S3_ACCESS_KEY_ID", secretAccessKey: "S3_SECRET_ACCESS_KEY" }[k])).join(", ")}`);
   }
+  let endpointHost = "";
+  if (s3cfg.endpoint) {
+    try {
+      endpointHost = new URL(s3cfg.endpoint).host;
+    } catch (_) {
+      endpointHost = "";
+    }
+    if (!endpointHost || /\s/.test(s3cfg.endpoint)) {
+      throw new Error(`S3_ENDPOINT is not a valid address (starts with "${s3cfg.endpoint.slice(0, 8)}…",${s3cfg.endpoint.length} characters). For Cloudflare R2 use https://<account-id>.r2.cloudflarestorage.com`);
+    }
+  }
   const { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand, HeadObjectCommand } = require("@aws-sdk/client-s3");
   const client = new S3Client({
     region: s3cfg.region,
@@ -81,7 +92,7 @@ function s3Driver() {
 
   return {
     name: "s3",
-    describe: () => `S3 bucket ${s3cfg.bucket}${s3cfg.endpoint ? ` at ${new URL(s3cfg.endpoint).host}` : ""}`,
+    describe: () => `S3 bucket ${s3cfg.bucket}${endpointHost ? ` at ${endpointHost}` : ""}`,
     async put(key, buffer) {
       await client.send(new PutObjectCommand({
         Bucket: s3cfg.bucket,
