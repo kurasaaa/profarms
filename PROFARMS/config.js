@@ -50,6 +50,15 @@ function trustProxy() {
   return raw; // e.g. "loopback" or a subnet list
 }
 
+// Values pasted into a hosting dashboard often carry stray spaces, quotes or
+// (Neon's "Connect" box) a leading `psql`. Strip those instead of failing.
+function pasted(name) {
+  let v = String(env[name] || "").trim();
+  v = v.replace(/^psql\s+/i, "").trim();
+  v = v.replace(/^(['"])(.*)\1$/s, "$2").trim();
+  return v;
+}
+
 const DATA_DIR = env.DATA_DIR ? path.resolve(env.DATA_DIR) : path.join(__dirname, "data");
 
 module.exports = {
@@ -73,7 +82,7 @@ module.exports = {
   // --- database ---
   // postgres://... in production. Unset in development = an embedded
   // PostgreSQL (PGlite) stored in data/pglite. "memory" = throwaway (tests).
-  DATABASE_URL: env.DATABASE_URL || "",
+  DATABASE_URL: pasted("DATABASE_URL"),
   DATABASE_SSL: env.DATABASE_SSL || "", // "", "require", "no-verify", "disable"
   DATABASE_POOL_MAX: int("DATABASE_POOL_MAX", 5),
   DATA_DIR,
@@ -84,11 +93,17 @@ module.exports = {
   STORAGE_DRIVER: env.STORAGE_DRIVER || (IS_PRODUCTION ? "" : "local"),
   UPLOADS_DIR: env.UPLOADS_DIR ? path.resolve(env.UPLOADS_DIR) : path.join(__dirname, "uploads"),
   S3: {
-    bucket: env.S3_BUCKET || "",
-    region: env.S3_REGION || "auto",
-    endpoint: env.S3_ENDPOINT || "",
-    accessKeyId: env.S3_ACCESS_KEY_ID || "",
-    secretAccessKey: env.S3_SECRET_ACCESS_KEY || "",
+    bucket: pasted("S3_BUCKET"),
+    region: pasted("S3_REGION") || "auto",
+    // The endpoint is the account URL; the bucket goes in S3_BUCKET. A pasted
+    // ".../profarms-uploads" (copied from the bucket's settings page) is cut off.
+    endpoint: (() => {
+      const e = pasted("S3_ENDPOINT").replace(/\/+$/, "");
+      const b = pasted("S3_BUCKET");
+      return b && e.endsWith(`/${b}`) ? e.slice(0, -b.length - 1) : e;
+    })(),
+    accessKeyId: pasted("S3_ACCESS_KEY_ID"),
+    secretAccessKey: pasted("S3_SECRET_ACCESS_KEY"),
     forcePathStyle: flag("S3_FORCE_PATH_STYLE", false),
     prefix: env.S3_PREFIX || "uploads/",
     // If the bucket is publicly readable, image requests are redirected there
