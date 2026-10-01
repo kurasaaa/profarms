@@ -8,6 +8,6 @@
     "port": 4001
   },
   "production": {
-    "apiOrigin": "https://api.YOUR-DOMAIN.example"
+    "apiOrigin": "https://profarms-api.onrender.com"
   }
 }
