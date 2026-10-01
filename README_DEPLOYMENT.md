@@ -16,7 +16,7 @@ Start here. Details live in:
 ## Final architecture
 
 ```text
-ProFarms APK (sideloaded) --HTTPS--> Node.js/Express API (Render) --> PostgreSQL (Render, same blueprint)
+ProFarms APK (sideloaded) --HTTPS--> Node.js/Express API (Render, free) --> PostgreSQL (Neon, free)
    saved offline copy                                  \------> Cloudflare R2 for photos
 ```
 
@@ -49,10 +49,10 @@ npm start         # http://localhost:4001
 ```
 
 ### 5. Deploy the backend **[you: accounts]**
-1. Cloudflare R2: create bucket + API token → endpoint, key id, secret.
-2. Render: New → Blueprint → this repo → paste the four R2 values it asks for → Apply.
-   This creates both the PostgreSQL database (paid `basic-256mb`, ~US$6/month —
-   the free one is deleted after 30 days) and the API, already connected.
+1. Neon: create a Singapore project → copy the direct (non-pooled) connection string = `DATABASE_URL`.
+2. Cloudflare R2: create bucket + API token → endpoint, key id, secret.
+3. Render: New → Blueprint → this repo → paste `DATABASE_URL` + the four R2 values → Apply.
+   Everything is free tier; no card needed.
 4. Verify:
    ```bash
    curl https://<api-host>/api/health        # {"status":"ok",...}

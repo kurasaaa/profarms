@@ -4,20 +4,11 @@
 # `sync: false` are secrets: Render asks for them in the dashboard and they
 # are never stored in this file or in git.
 #
-# The PostgreSQL database is created by this blueprint on Render and wired
-# into DATABASE_URL automatically (private network, same region). Photos go
-# to Cloudflare R2 (see DEPLOYMENT.md): Render's web service disk is wiped
-# on every deploy.
-databases:
-  - name: profarms-db
-    databaseName: profarms
-    user: profarms
-    region: singapore
-    # Paid (~US$6/month) on purpose: Render's FREE PostgreSQL is deleted 30
-    # days after creation, which would wipe every account and order. Keep
-    # "basic-256mb" or larger for real users; it includes daily backups.
-    plan: basic-256mb
-    ipAllowList: []           # no public access; only Render services can connect
+# The database is Neon PostgreSQL (free tier, does not expire; Singapore) and
+# photos go to Cloudflare R2 -- both outside Render, because Render's web
+# service disk is wiped on every deploy and Render's own free PostgreSQL is
+# deleted after 30 days. See DEPLOYMENT.md. Everything here is free-tier, so
+# no payment card is needed on Render.
 
 services:
   - type: web
@@ -35,10 +26,8 @@ services:
         value: production
       - key: NODE_VERSION
         value: "22"
-      - key: DATABASE_URL          # internal address of profarms-db above (no SSL needed inside Render)
-        fromDatabase:
-          name: profarms-db
-          property: connectionString
+      - key: DATABASE_URL          # Neon connection string (direct, not pooled), ends with ?sslmode=require
+        sync: false
       # --- Cloudflare R2 (S3-compatible) ---
       - key: STORAGE_DRIVER
         value: s3

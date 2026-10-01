@@ -27,13 +27,13 @@ GitHub Actions (`.github/workflows/ci.yml`) only runs the tests.
 | Piece | Service | Notes |
 |---|---|---|
 | API | **Render** web service (`render.yaml`) | GitHub auto-deploy, HTTPS, Singapore. `plan: free` sleeps after ~15 min idle; the first request then takes up to ~1 min (the app waits 45 s, shows "Still connecting…", and shows its saved offline copy meanwhile). Switch to `starter` for real users. |
-| Database | **Render PostgreSQL** `profarms-db` (created by `render.yaml`) | `basic-256mb` (paid, ~US$6/month, daily backups). **Not** the free plan: Render deletes free databases 30 days after creation. `DATABASE_URL` is wired automatically over Render's private network. |
+| Database | **Neon PostgreSQL** (free tier) | No card needed, does not expire, AWS Singapore. Scales to zero when idle (first query after a pause takes ~1 s). Limited storage and short point-in-time restore window on free — upgrade or move to Render PostgreSQL `basic-256mb` when there are real users. (Render's *free* PostgreSQL is deleted after 30 days — never use it.) |
 | Photos | **Cloudflare R2** | S3-compatible; free allowance; needs a Cloudflare account (may ask for a payment method). |
 | App | **Signed APK, installed directly** (sideloaded) | No Google Play needed for the first release. |
 
 Prices and free tiers change; confirm on each provider's pricing page.
-Alternative database: Neon/Supabase — delete the `databases:` block and the
-`fromDatabase` entry in `render.yaml` and set `DATABASE_URL` (with `?sslmode=require`) by hand.
+Moving later to Render PostgreSQL: add a `databases:` block to `render.yaml`,
+set `DATABASE_URL` `fromDatabase`, and copy the data across with `pg_dump`/`pg_restore`.
 
 ## Step-by-step
 
@@ -52,10 +52,13 @@ git remote add origin https://github.com/<you>/profarms.git
 git push -u origin main
 ```
 
-### 2. Database
+### 2. Create the database (Neon)
 
-Nothing to do by hand: the Render Blueprint (step 4) creates `profarms-db`
-and passes its address to the API. Tables are created by the API's first start.
+1. https://console.neon.tech → sign up (GitHub login works) → **Create project**:
+   name `profarms`, PostgreSQL 17 (or newest), region **AWS Asia Pacific (Singapore)**.
+2. **Connect** → turn **Connection pooling OFF** (direct connection) → copy the string, e.g.
+   `postgresql://neondb_owner:PASSWORD@ep-xxxx.ap-southeast-1.aws.neon.tech/neondb?sslmode=require`
+3. That is `DATABASE_URL`. Tables are created by the API's first start.
 
 ### 3. Create photo storage (Cloudflare R2)
 
@@ -75,11 +78,11 @@ set `S3_FORCE_PATH_STYLE=true`.)
 ### 4. Create the API on Render
 
 1. Render → **New → Blueprint** → select the GitHub repo. It reads `render.yaml`
-   and lists two resources: `profarms-db` (PostgreSQL) and `profarms-api`.
-2. Fill the prompted secrets (from step 3): `S3_BUCKET`, `S3_ENDPOINT`,
-   `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, optional `S3_PUBLIC_BASE_URL`.
-   `DATABASE_URL`, `S3_REGION=auto` and `S3_FORCE_PATH_STYLE=false` are filled in automatically.
-3. Apply. The database is created first, then the API. The log should show:
+   and lists one free resource: `profarms-api`.
+2. Fill the prompted secrets: `DATABASE_URL` (step 2), `S3_BUCKET`, `S3_ENDPOINT`,
+   `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` (step 3), optional `S3_PUBLIC_BASE_URL`.
+   `S3_REGION=auto` and `S3_FORCE_PATH_STYLE=false` are filled in automatically.
+3. Apply. The log should show:
    ```
    [db] applied migration 001_init.sql
    ProFarms API listening on 0.0.0.0:<port> (production)
@@ -115,15 +118,12 @@ the account, listing and photo are still there.
 
 ### 7. Import the old local data (optional)
 
-Only if the data in `PROFARMS/data/db.json` should go live (currently 1 test user).
-Render's database only accepts outside connections from allowed IPs: temporarily
-add your IP under `profarms-db` → Networking, copy the **External Database URL**,
-and remove the IP again afterwards.
+Only if the data in `PROFARMS/data/db.json` should go live (currently 1 test user):
 
 ```bash
 cd PROFARMS
 # PowerShell: set variables for this terminal only
-$env:NODE_ENV="production"; $env:DATABASE_URL="<external database url>?sslmode=require"; $env:STORAGE_DRIVER="s3"
+$env:NODE_ENV="production"; $env:DATABASE_URL="<neon url>"; $env:STORAGE_DRIVER="s3"
 $env:S3_BUCKET="..."; $env:S3_REGION="auto"; $env:S3_ENDPOINT="..."; $env:S3_ACCESS_KEY_ID="..."; $env:S3_SECRET_ACCESS_KEY="..."
 npm run import-json -- --dry-run
 npm run import-json
@@ -156,7 +156,7 @@ Schema changes: add `db/migrations/00N_*.sql`; **take a `pg_dump` backup first**
 - [x] backend entrypoint confirmed (`server.js` → `app.js`)
 - [x] production start/build commands confirmed and simulated (`npm ci --omit=dev`, `npm start`)
 - [x] environment variables documented (`ENVIRONMENT.md`, `.env.example`, `render.yaml`)
-- [ ] database provisioned *(needs your Render account; automatic via Blueprint)*
+- [ ] database provisioned *(Neon, needs your account)*
 - [x] migrations automatic (tested on PostgreSQL 18 locally)
 - [ ] persistent storage bucket created *(needs your account)*
 - [x] CORS configured for the app origin

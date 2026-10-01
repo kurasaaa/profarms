@@ -176,8 +176,8 @@ below replace earlier guesses; details are in the linked documents.
 -   **Tests:** `cd PROFARMS && npm test` (embedded PostgreSQL);
     `TEST_DATABASE_URL=postgres://… node --test tests/api.test.js` for a real
     server.
--   **Target chosen (2026-09-30):** Render web service + Render PostgreSQL
-    (created by `render.yaml`, paid `basic-256mb`) + Cloudflare R2; signed APK
+-   **Target chosen (2026-10-01):** Render free web service + Neon free
+    PostgreSQL (`DATABASE_URL` secret) + Cloudflare R2; signed APK
     sideloaded (no Play Store yet). Phone-side offline cache of GET responses in
     `public/index.html` (`tests/offline-cache.test.js`).
 -   **Toolchain:** Git, OpenJDK 21, Android cmdline-tools/SDK 36 installed on the
