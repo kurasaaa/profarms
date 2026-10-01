@@ -1,0 +1,3270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>ProFarms</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="description" content="Fresh harvests, delivered to your door.">
+<meta name="theme-color" content="#2E7D32">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%232E7D32'/%3E%3Cstop offset='1' stop-color='%230288D1'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='24' height='24' rx='6' fill='url(%23g)'/%3E%3Cpath d='M12 19C8 16 6 13.3 6 10.4C6 8.2 7.8 6.5 10 6.5C11 6.5 12 7 12 7C12 7 13 6.5 14 6.5C16.2 6.5 18 8.2 18 10.4C18 13.3 16 16 12 19Z' fill='white'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --primary:#2E7D32;
+    --primary-dark:#1B5E20;
+    --primary-light:#E8F5E9;
+    --primary-tint:#F2FAF2;
+    --secondary:#0288D1;
+    --secondary-light:#E1F5FE;
+    --accent:#FF9800;
+    --accent-light:#FFF3E0;
+    --bg:#FFFFFF;
+    --bg-soft:#F6F9F6;
+    --text:#16241A;
+    --text-muted:#66786B;
+    --text-faint:#9AAA9D;
+    --border:#E8EFE9;
+    --danger:#E1483F;
+    --danger-light:#FDECEA;
+    --radius-lg:22px;
+    --radius-md:16px;
+    --radius-sm:10px;
+    --shadow-card:0 4px 16px rgba(22,50,26,0.07);
+    --shadow-pop:0 12px 30px rgba(22,50,26,0.14);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html, body{ width:100%; height:100%; }
+  body{
+    font-family:'Inter',system-ui,sans-serif;
+    background:var(--bg-soft);
+    color:var(--text);
+    overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+    -webkit-tap-highlight-color:transparent;
+  }
+  h1,h2,h3,h4,.display{font-family:'Manrope',sans-serif;}
+  button, input, select, textarea{ font:inherit; color:inherit; }
+  button{ cursor:pointer; }
+  [hidden]{ display:none !important; }
+  svg{ display:block; }
+  :focus-visible{ outline:2px solid var(--secondary); outline-offset:2px; }
+
+  /* ===== App shell =====
+     The app owns the whole viewport. Each screen is its own scroll area, so
+     the page itself never scrolls and sticky navigation stays in place. */
+  .app-shell{
+    position:relative; width:100%; height:100vh; height:100dvh; overflow:hidden; background:var(--bg-soft);
+  }
+  .screen{
+    --content-max:720px;
+    position:absolute; inset:0; display:none; flex-direction:column;
+    overflow-y:auto; overflow-x:hidden; overscroll-behavior-y:contain;
+    background:var(--bg-soft);
+    /* Centers a content column on wide viewports; 0 on phones. */
+    padding-left:max(0px, calc((100% - var(--content-max)) / 2));
+    padding-right:max(0px, calc((100% - var(--content-max)) / 2));
+    padding-top:env(safe-area-inset-top);
+    scrollbar-width:thin; scrollbar-color:#C9D6CB transparent;
+  }
+  .screen.wide{ --content-max:1120px; }
+  .screen.narrow{ --content-max:560px; }
+  .screen.active{ display:flex; animation:screen-in .18s ease-out; }
+  @keyframes screen-in{ from{ opacity:0; transform:translateY(4px); } to{ opacity:1; transform:none; } }
+  @media (pointer:coarse){
+    .screen{ scrollbar-width:none; }
+    .screen::-webkit-scrollbar{ display:none; }
+  }
+  @media (prefers-reduced-motion:reduce){
+    .screen.active{ animation:none; }
+  }
+
+  /* ===== shared components ===== */
+  .px{ padding-left:20px; padding-right:20px; }
+  .grow{ flex:1; min-width:0; }
+  .muted{ color:var(--text-muted); }
+  .small{ font-size:12px; }
+  .xs{ font-size:11px; }
+  .truncate{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .row-between{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .screen-intro{ font-size:12.5px; color:var(--text-muted); line-height:1.5; margin-bottom:6px; }
+  .spacer{ height:20px; flex:none; }
+
+  .top-bar{
+    padding:16px 20px 12px; display:flex; align-items:center; justify-content:space-between; gap:12px;
+  }
+  .top-bar h2{ font-size:18px; font-weight:800; }
+  .top-bar .eyebrow{ font-size:11px; color:var(--text-muted); font-weight:600; margin-bottom:1px; }
+  .top-actions{ display:flex; gap:8px; flex:none; }
+  .icon-btn{
+    width:40px; height:40px; border-radius:12px; background:#fff; display:flex; align-items:center; justify-content:center;
+    box-shadow:var(--shadow-card); border:none; flex:none; position:relative; font-size:16px;
+  }
+  .icon-btn.has-dot::after{
+    content:''; position:absolute; top:8px; right:9px; width:8px; height:8px; border-radius:50%;
+    background:var(--danger); box-shadow:0 0 0 2px #fff;
+  }
+  .count-badge{
+    position:absolute; top:-4px; right:-4px; min-width:18px; height:18px; padding:0 5px; border-radius:100px;
+    background:var(--accent); color:#fff; font-size:10px; font-weight:800; display:flex; align-items:center; justify-content:center;
+  }
+  .link-btn{ background:none; border:none; padding:0; font-size:12px; color:var(--primary); font-weight:700; }
+
+  .search-bar{
+    display:flex; align-items:center; gap:10px; background:#fff; border-radius:16px; padding:12px 16px;
+    box-shadow:var(--shadow-card); margin:4px 20px 16px;
+  }
+  .search-bar:focus-within{ box-shadow:0 0 0 2px var(--primary), var(--shadow-card); }
+  .search-bar input{ border:none; outline:none; flex:1; min-width:0; font-size:14px; background:transparent; }
+  .search-bar input::placeholder{ color:var(--text-faint); }
+
+  .section-head{ display:flex; align-items:center; justify-content:space-between; padding:0 20px; margin:20px 0 12px; }
+  .section-head h3{ font-size:15px; font-weight:800; }
+
+  .chip-row{ display:flex; gap:10px; overflow-x:auto; padding:0 20px 4px; scrollbar-width:none; }
+  .chip-row::-webkit-scrollbar{display:none;}
+  .chip{
+    flex:none; display:flex; flex-direction:column; align-items:center; gap:6px; width:62px;
+    background:none; border:none; padding:0;
+  }
+  .chip .ic{
+    width:52px; height:52px; border-radius:16px; display:flex; align-items:center; justify-content:center; font-size:22px;
+    background:var(--primary-light); transition:transform .15s ease;
+  }
+  .chip span:last-child{ font-size:11px; font-weight:700; color:var(--text-muted); text-align:center; }
+
+  .filter-row{ display:flex; gap:8px; overflow-x:auto; padding:0 20px 14px; scrollbar-width:none; }
+  .filter-row::-webkit-scrollbar{ display:none; }
+  .filter-chip{
+    flex:none; border:1.5px solid var(--border); background:#fff; border-radius:100px; padding:7px 14px;
+    font-size:12px; font-weight:700; color:var(--text-muted);
+  }
+  .filter-chip.active{ background:var(--primary); border-color:var(--primary); color:#fff; }
+
+  .banner{
+    margin:16px 20px 0; border-radius:20px; padding:18px; position:relative; overflow:hidden; cursor:pointer;
+    background:linear-gradient(120deg,var(--primary) 0%, #3E9142 60%, var(--secondary) 130%);
+    color:#fff; min-height:100px; display:flex; flex-direction:column; justify-content:center;
+  }
+  .banner .tag{ font-size:10.5px; font-weight:800; background:rgba(255,255,255,0.22); padding:3px 9px; border-radius:100px; display:inline-block; margin-bottom:8px; width:fit-content;}
+  .banner h4{ font-size:17px; font-weight:800; line-height:1.25; max-width:75%;}
+  .banner p{ font-size:12px; opacity:.92; margin-top:4px; max-width:70%;}
+  .banner > *{ position:relative; z-index:1; }
+  .banner::after{ content:'🥬🐟'; position:absolute; right:-8px; bottom:-16px; font-size:52px; opacity:.22; pointer-events:none; }
+
+  .card-grid{ display:grid; grid-template-columns:1fr 1fr; gap:14px; padding:0 20px 20px; }
+  .card-grid > .state{ grid-column:1 / -1; }
+  .p-card{
+    background:#fff; border-radius:var(--radius-md); overflow:hidden; box-shadow:var(--shadow-card);
+    display:flex; flex-direction:column; transition:transform .15s ease, box-shadow .15s ease;
+  }
+  .p-card[data-view-listing]{ cursor:pointer; }
+  .p-card .img{ height:110px; width:100%; background-size:cover; background-position:center; position:relative; }
+  .p-card .img.no-img{ background:var(--primary-tint); display:flex; align-items:center; justify-content:center; font-size:36px; }
+  .p-card .badge{
+    position:absolute; top:8px; left:8px; font-size:9.5px; font-weight:800; padding:3px 8px; border-radius:100px;
+    background:var(--primary); color:#fff; letter-spacing:.02em; max-width:calc(100% - 16px);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .p-card.sold-out .img{ filter:grayscale(1); opacity:0.65; }
+  .p-card.sold-out .badge{ background:var(--danger); color:#fff; }
+  .p-card .body{ padding:10px 12px 12px; display:flex; flex-direction:column; gap:4px; }
+  .p-card .name{ font-size:13px; font-weight:700; line-height:1.3; }
+  .p-card .meta{ font-size:11px; color:var(--text-muted); }
+  .p-card .price{ font-size:14px; font-weight:800; color:var(--primary-dark); margin-top:2px; }
+  .p-card.add-card{
+    align-items:center; justify-content:center; min-height:170px; background:var(--primary-tint); box-shadow:none;
+    border:2px dashed #C9DECB; cursor:pointer; gap:4px;
+  }
+  .p-card.add-card span:last-child{ font-size:12px; font-weight:700; color:var(--primary); }
+  .p-card.skeleton{ box-shadow:none; }
+  .skeleton .img, .sk-line{
+    background:linear-gradient(90deg,#EAF0EA 25%,#F4F8F4 50%,#EAF0EA 75%); background-size:200% 100%;
+    animation:shimmer 1.2s ease-in-out infinite;
+  }
+  .sk-line{ height:10px; border-radius:6px; margin:3px 0; }
+  .sk-line.short{ width:55%; }
+  @keyframes shimmer{ from{ background-position:200% 0; } to{ background-position:-200% 0; } }
+
+  .btn{
+    border:none; border-radius:14px; font-family:'Manrope',sans-serif; font-weight:700; font-size:14px;
+    padding:14px; display:flex; align-items:center; justify-content:center; gap:8px; transition:filter .15s ease;
+  }
+  .btn-primary{ background:var(--primary); color:#fff; box-shadow:0 6px 16px rgba(46,125,50,0.25);}
+  .btn-secondary{ background:var(--secondary-light); color:var(--secondary); }
+  .btn-accent{ background:var(--accent); color:#fff; box-shadow:0 6px 16px rgba(255,152,0,0.25);}
+  .btn-outline{ background:#fff; color:var(--text); border:1.5px solid var(--border); }
+  .btn-danger-outline{ background:#fff; color:var(--danger); border:1.5px solid #F6D3D0; }
+  .btn-block{ width:100%; }
+  .btn-sm{ padding:9px 14px; font-size:12px; border-radius:11px; }
+  .btn:disabled{ opacity:.55; cursor:not-allowed; }
+
+  /* Bottom navigation: sticky to the bottom of the screen on phones,
+     becomes a top bar on desktop (see media query at the end). */
+  .bottom-nav{
+    position:sticky; bottom:0; margin-top:auto; z-index:20; flex:none;
+    display:flex; background:#fff; padding:8px 6px calc(10px + env(safe-area-inset-bottom));
+    box-shadow:0 -6px 18px rgba(22,50,26,0.06); border-radius:22px 22px 0 0;
+  }
+  .bottom-nav button{
+    flex:1; background:none; border:none; display:flex; flex-direction:column; align-items:center; gap:3px;
+    color:var(--text-faint); font-size:10.5px; font-weight:700; padding:6px 0; border-radius:12px; min-width:0;
+  }
+  .bottom-nav .nav-ic{ font-size:19px; line-height:1.1; filter:grayscale(1); opacity:.65; }
+  .bottom-nav button.active{ color:var(--primary); }
+  .bottom-nav button.active .nav-ic{ filter:none; opacity:1; }
+  .nav-brand{ display:none; }
+
+  .back-row{ display:flex; align-items:center; gap:12px; padding:16px 20px 8px; }
+  .back-row h2{ font-size:17px; font-weight:800; }
+
+  .seller-pill{
+    display:flex; align-items:center; gap:12px; background:#fff; margin:0 20px 12px; padding:12px 14px; border-radius:16px;
+    box-shadow:var(--shadow-card);
+  }
+  .seller-pill .ic{
+    width:40px; height:40px; border-radius:12px; display:flex; align-items:center; justify-content:center; flex:none; font-size:18px;
+    background:var(--primary-light);
+  }
+  .seller-pill b{ font-size:13px; }
+  .seller-pill p, .seller-pill .sub{ font-size:11px; color:var(--text-muted); margin-top:1px; }
+  .seller-pill .sub{ display:block; }
+  .avatar{
+    width:40px; height:40px; border-radius:50%; flex:none; display:flex; align-items:center; justify-content:center;
+    font-family:'Manrope',sans-serif; font-weight:800; font-size:14px; background:var(--primary-light); color:var(--primary-dark);
+  }
+  .avatar.lg{ width:78px; height:78px; font-size:26px; }
+
+  .list{ display:flex; flex-direction:column; gap:12px; padding:0 20px 20px; }
+  .list > .seller-pill, .list > .order-popup{ margin:0; }
+  .list > .state{ padding-left:8px; padding-right:8px; }
+
+  .stat-row{ display:flex; gap:10px; padding:0 20px; }
+  .stat-card{ flex:1; min-width:0; background:#fff; border-radius:16px; padding:14px; box-shadow:var(--shadow-card); }
+  .stat-card .val{ font-size:19px; font-weight:800; font-family:'Manrope',sans-serif; overflow-wrap:anywhere; }
+  .stat-card .val.sm{ font-size:13.5px; line-height:1.3; }
+  .stat-card .lbl{ font-size:11px; color:var(--text-muted); font-weight:600; margin-top:3px;}
+
+  .panel{ margin:12px 20px 0; background:#fff; border-radius:18px; padding:16px; box-shadow:var(--shadow-card); }
+  .panel-title{ font-size:13px; font-weight:800; }
+  .pill-tag{ font-size:10.5px; font-weight:700; padding:4px 10px; border-radius:100px; background:var(--accent-light); color:#C46A00; white-space:nowrap; }
+
+  .chart-bars{ display:flex; align-items:flex-end; gap:8px; height:72px; }
+  .chart-bars > div{ flex:1; border-radius:6px 6px 0 0; min-height:4px; }
+  .chart-labels{ display:flex; gap:8px; margin-top:6px; }
+  .chart-labels span{ flex:1; text-align:center; font-size:10px; color:var(--text-faint); font-weight:600; }
+  .chart-caption{ font-size:11.5px; color:var(--text-muted); margin-top:10px; }
+
+  .field-label{ font-size:12px; font-weight:700; color:var(--text-muted); margin:14px 20px 6px; display:block; }
+  .field-label .opt{ font-weight:500; color:var(--text-faint); }
+  .field{
+    margin:0 20px; background:#fff; border-radius:14px; padding:13px 15px; box-shadow:var(--shadow-card);
+    display:flex; align-items:center; gap:10px; font-size:14px; color:var(--text);
+  }
+  .field:focus-within{ box-shadow:0 0 0 2px var(--primary), var(--shadow-card); }
+  .field input, .field textarea, .field select{ border:none; outline:none; flex:1; min-width:0; font-size:14px; background:transparent; color:var(--text); resize:vertical; }
+  .field input::placeholder, .field textarea::placeholder{ color:var(--text-faint); }
+  .field-row{ display:flex; gap:10px; padding:0 20px; margin-top:14px; }
+  .field-row > div{ flex:1; min-width:0; }
+  .field-row .field-label{ margin:0 0 6px; }
+  .field-row .field{ margin:0; }
+  .qty-stepper .icon-btn{ width:34px; height:34px; }
+
+  .upload-box{
+    margin:0 20px; min-height:110px; border-radius:16px; border:2px dashed #C9DECB; background:var(--primary-tint); width:calc(100% - 40px);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; color:var(--primary); padding:12px;
+  }
+  .upload-box span:last-child{ font-size:12px; font-weight:700; color:var(--text-muted); text-align:center; overflow-wrap:anywhere; }
+
+  .toggle{ width:44px; height:26px; border-radius:100px; background:var(--border); position:relative; flex:none; border:none; padding:0; }
+  .toggle.on{ background:var(--primary); }
+  .toggle::after{ content:''; position:absolute; top:4px; left:4px; width:18px; height:18px; border-radius:50%; background:#fff; transition:.2s;}
+  .toggle.on::after{ left:22px; }
+
+  .msg-item{
+    display:flex; gap:12px; padding:12px 20px; align-items:center; cursor:pointer; width:100%;
+    background:none; border:none; text-align:left; border-radius:14px;
+  }
+  .msg-item .txt{ flex:1; min-width:0; }
+  .msg-item .name-row{ display:flex; justify-content:space-between; gap:10px; }
+  .msg-item .name{ font-size:13.5px; font-weight:700; }
+  .msg-item .time{ font-size:10.5px; color:var(--text-faint); flex:none; }
+  .msg-item .preview{ font-size:12px; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .msg-item .unread{ color:var(--primary); font-weight:700; }
+
+  .chat-screen{ overflow:hidden; }
+  .chat-messages{ flex:1; min-height:0; display:flex; flex-direction:column; gap:10px; padding:14px 20px; overflow-y:auto; }
+  .chat-composer{ display:flex; gap:8px; padding:10px 16px calc(14px + env(safe-area-inset-bottom)); align-items:center; }
+  .chat-composer .field{ flex:1; margin:0; }
+  .send-btn{ background:var(--primary); color:#fff; }
+  .bubble{ max-width:78%; padding:10px 14px; border-radius:16px; font-size:13px; line-height:1.45; overflow-wrap:anywhere; white-space:pre-wrap; }
+  .bubble.in{ background:#fff; border-bottom-left-radius:4px; align-self:flex-start; box-shadow:var(--shadow-card); }
+  .bubble.out{ background:var(--primary); color:#fff; border-bottom-right-radius:4px; align-self:flex-end; }
+
+  .status-hero{
+    display:flex; gap:12px; align-items:center; margin:6px 20px 16px; background:#fff; border-radius:18px; padding:16px;
+    box-shadow:var(--shadow-card);
+  }
+  .status-icon{ width:48px; height:48px; border-radius:14px; background:var(--primary-light); display:flex; align-items:center; justify-content:center; font-size:22px; flex:none; }
+  .status-hero b{ font-size:14px; }
+  .status-hero p{ font-size:12px; color:var(--text-muted); margin-top:2px; line-height:1.4; }
+
+  .status-steps{ display:flex; justify-content:space-between; padding:0 20px 16px; }
+  .status-steps .step{ display:flex; flex-direction:column; align-items:center; gap:6px; flex:1; position:relative;}
+  .status-steps .step .dot{ width:12px; height:12px; border-radius:50%; background:var(--border); z-index:2; }
+  .status-steps .step.done .dot{ background:var(--primary); }
+  .status-steps .step span{ font-size:10px; font-weight:700; color:var(--text-faint); text-align:center; }
+  .status-steps .step.done span{ color:var(--primary-dark); }
+  .status-steps .line{ position:absolute; top:5px; left:-50%; width:100%; height:2px; background:var(--border); z-index:1; }
+  .status-steps .step.done .line{ background:var(--primary); }
+
+  .order-popup{
+    margin:0 20px 14px; background:#fff; border-radius:18px; padding:16px; box-shadow:var(--shadow-card);
+  }
+  .order-popup .head{ display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;}
+  .order-popup .order-id{ font-size:12px; font-weight:800; color:var(--text-muted); }
+  .order-popup .actions{ display:flex; gap:8px; flex-wrap:wrap; }
+  .order-popup .actions > .btn{ flex:1; min-width:max-content; }
+  .order-note{ font-size:12px; color:var(--text-muted); margin-top:6px; line-height:1.45; overflow-wrap:anywhere; }
+  .earn-tag{ font-size:20px; font-weight:800; color:var(--primary-dark); font-family:'Manrope',sans-serif;}
+  .status-pill{ font-size:10.5px; font-weight:800; padding:4px 10px; border-radius:100px; white-space:nowrap; background:var(--accent-light); color:#C46A00; }
+  .status-pill.s-accepted, .status-pill.s-ready_for_pickup{ background:var(--secondary-light); color:#01579B; }
+  .status-pill.s-out_for_delivery, .status-pill.s-open{ background:var(--primary-light); color:var(--primary-dark); }
+  .status-pill.s-delivered{ background:var(--primary); color:#fff; }
+  .status-pill.s-declined, .status-pill.s-cancelled{ background:var(--danger-light); color:var(--danger); }
+  .status-pill.s-closed{ background:var(--border); color:var(--text-muted); }
+
+  .divider{ height:1px; background:var(--border); margin:12px 0; }
+
+  .card-block{ margin:0 20px; background:#fff; border-radius:16px; padding:14px 16px; box-shadow:var(--shadow-card); font-size:13px; line-height:1.45; }
+  .summary-card{ margin:16px 20px; background:#fff; border-radius:16px; padding:16px; box-shadow:var(--shadow-card); }
+  .summary-line{ display:flex; justify-content:space-between; gap:12px; font-size:13px; color:var(--text-muted); margin-bottom:8px; }
+  .summary-line.total{ font-size:15.5px; font-weight:800; color:var(--text); margin:0; }
+  .summary-line.total span:last-child{ color:var(--primary-dark); }
+  .summary-note{ font-size:11px; color:var(--text-faint); margin:-4px 0 8px; }
+  .pay-option{ display:flex; align-items:center; justify-content:space-between; background:#fff; border:1.5px solid var(--primary); border-radius:14px; padding:13px 15px; margin:0 20px; font-size:13px; font-weight:700; }
+
+  .menu-list{ padding:0 12px 16px; }
+  .profile-menu-item{
+    display:flex; align-items:center; gap:14px; padding:12px 8px; font-size:14px; font-weight:600; width:100%;
+    background:none; border:none; text-align:left; border-radius:12px;
+  }
+  .profile-menu-item .ic{ width:36px; height:36px; border-radius:10px; background:var(--primary-tint); display:flex; align-items:center; justify-content:center; flex:none; }
+  .profile-menu-item.danger{ color:var(--danger); }
+  .profile-menu-item.danger .ic{ background:var(--danger-light); }
+  .profile-head{ display:flex; flex-direction:column; align-items:center; gap:6px; padding:6px 20px 20px; text-align:center; }
+  .profile-head b{ font-size:17px; font-family:'Manrope',sans-serif; }
+
+  .notif-item{
+    display:flex; align-items:flex-start; gap:14px; padding:13px 20px; width:100%; background:none; border:none; text-align:left;
+  }
+  .notif-item .ic{ width:36px; height:36px; border-radius:10px; background:var(--primary-tint); display:flex; align-items:center; justify-content:center; flex:none; }
+  .notif-item b{ font-size:13px; }
+  .notif-item p{ font-size:12px; color:var(--text-muted); margin-top:2px; line-height:1.4; overflow-wrap:anywhere; }
+  .notif-item .when{ font-size:10.5px; color:var(--text-faint); margin-top:3px; }
+  .notif-unread{ border-left:3px solid var(--primary); background:var(--primary-tint); }
+
+  /* Splash / onboarding */
+  .splash-screen{ background:linear-gradient(165deg,#F2FAF3 0%, #E1F5FE 100%); }
+  .splash-wrap{
+    flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:22px;
+    position:relative; overflow:hidden; padding:40px 24px;
+  }
+  .splash-wrap .veg{ position:absolute; font-size:70px; opacity:.16; pointer-events:none; }
+  .splash-logo{
+    width:96px; height:96px; border-radius:28px; background:linear-gradient(135deg,var(--primary),var(--secondary));
+    display:flex; align-items:center; justify-content:center; box-shadow:0 16px 34px rgba(46,125,50,.35);
+  }
+  .splash-wrap h1{ font-size:28px; font-weight:800; letter-spacing:-0.02em; text-align:center; }
+  .splash-wrap p.tagline{ font-size:14px; color:var(--text-muted); text-align:center; max-width:260px; margin-top:6px; line-height:1.5; }
+  .splash-actions{ display:flex; flex-direction:column; align-items:center; gap:10px; width:100%; max-width:260px; position:relative; }
+  .splash-notice{ font-size:12.5px; color:var(--text-muted); text-align:center; line-height:1.5; }
+
+  .logo-mark{
+    width:42px; height:42px; border-radius:12px; background:linear-gradient(135deg,var(--primary),var(--secondary));
+    display:flex; align-items:center; justify-content:center; flex:none;
+  }
+  .auth-wrap{ display:flex; flex-direction:column; padding:36px 0 28px; margin:auto 0; width:100%; }
+  .auth-head{ padding:0 22px 10px; }
+  .auth-head .logo-mark{ margin-bottom:18px; }
+  .auth-head h2{ font-size:24px; font-weight:800; }
+  .auth-head p{ font-size:13px; color:var(--text-muted); margin-top:4px; }
+  .form-actions{ padding:18px 20px 4px; }
+  .or-row{ display:flex; align-items:center; gap:10px; padding:14px 20px 0; color:var(--text-faint); font-size:11px; font-weight:600; text-transform:uppercase; }
+  .or-row span{ flex:1; height:1px; background:var(--border); }
+  .auth-switch{ text-align:center; font-size:13px; color:var(--text-muted); margin-top:18px; }
+  .auth-switch .link-btn{ font-size:13px; }
+
+  .role-options{ display:flex; flex-direction:column; gap:10px; padding:0 20px; }
+  .reg-role-pill{ margin:0; width:100%; text-align:left; border:1.5px solid transparent; }
+  .reg-role-pill.selected{ border-color:var(--primary); }
+  .reg-role-dot::before{ content:'○'; color:var(--text-faint); font-size:16px; }
+  .reg-role-pill.selected .reg-role-dot::before{ content:'●'; color:var(--primary); }
+
+  /* Product detail */
+  .product-hero{ position:relative; flex:none; }
+  .product-image{ height:240px; background-color:var(--primary-tint); background-size:cover; background-position:center; display:flex; align-items:center; justify-content:center; font-size:64px; }
+  .hero-back{ position:absolute; top:16px; left:16px; }
+  .product-body{ padding:22px 20px 6px; }
+  .product-body h2{ font-size:20px; font-weight:800; line-height:1.25; overflow-wrap:anywhere; }
+  .product-price{ font-size:16px; font-weight:800; color:var(--primary-dark); white-space:nowrap; }
+  .product-desc{ font-size:13px; color:var(--text-muted); line-height:1.6; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .action-bar{
+    position:sticky; bottom:0; margin-top:auto; z-index:10; display:flex; gap:10px;
+    padding:14px 20px calc(16px + env(safe-area-inset-bottom)); background:#fff; box-shadow:0 -6px 16px rgba(0,0,0,.05);
+  }
+
+  /* Feedback states: loading / empty / error */
+  .state{ display:flex; flex-direction:column; align-items:center; text-align:center; gap:8px; padding:36px 28px; color:var(--text-muted); }
+  .state.compact{ padding:16px 20px; }
+  .state-ic{ font-size:26px; width:56px; height:56px; border-radius:18px; background:var(--primary-tint); display:flex; align-items:center; justify-content:center; margin-bottom:2px; }
+  .state-title{ font-family:'Manrope',sans-serif; font-weight:800; font-size:14.5px; color:var(--text); }
+  .state-body{ font-size:12.5px; line-height:1.5; max-width:320px; }
+  .state .btn{ margin-top:6px; }
+  .spinner{ width:26px; height:26px; border-radius:50%; border:3px solid var(--primary-light); border-top-color:var(--primary); animation:spin .8s linear infinite; }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+
+  .form-error{ font-size:12px; color:var(--danger); padding:0 22px; margin-top:8px; display:none; line-height:1.45; }
+  .form-error.show{ display:block; }
+
+  .toast{
+    position:fixed; left:50%; bottom:calc(96px + env(safe-area-inset-bottom)); transform:translate(-50%, 16px);
+    background:#16241A; color:#fff; padding:11px 16px; border-radius:12px; font-size:13px; line-height:1.4;
+    max-width:min(420px, calc(100% - 32px)); box-shadow:var(--shadow-pop); opacity:0; pointer-events:none;
+    transition:opacity .2s ease, transform .2s ease; z-index:100; text-align:center;
+  }
+  .toast.show{ opacity:1; transform:translate(-50%, 0); }
+
+  @media (hover:hover){
+    .p-card[data-view-listing]:hover{ transform:translateY(-2px); box-shadow:var(--shadow-pop); }
+    .chip:hover .ic{ transform:translateY(-2px); }
+    .btn:not(:disabled):hover{ filter:brightness(0.97); }
+    .msg-item:hover, .profile-menu-item:hover, .notif-item[data-notif-goto]:hover{ background:rgba(46,125,50,0.05); }
+    .bottom-nav button:hover{ color:var(--primary); }
+  }
+
+  /* ===== Tablet ===== */
+  @media (min-width:600px){
+    .card-grid{ grid-template-columns:repeat(auto-fill, minmax(180px, 1fr)); gap:16px; }
+    .p-card .img{ height:130px; }
+    .auth-wrap{ background:#fff; border-radius:24px; box-shadow:var(--shadow-card); padding:36px 6px 28px; }
+    .auth-wrap .field{ box-shadow:none; border:1.5px solid var(--border); }
+    .auth-wrap .field:focus-within{ border-color:var(--primary); box-shadow:0 0 0 1px var(--primary); }
+  }
+
+  /* ===== Desktop: navigation moves to a top bar, content is a centered column ===== */
+  @media (min-width:900px){
+    .bottom-nav{
+      order:-1; top:0; bottom:auto; margin:0 0 6px; justify-content:center; gap:4px; padding:10px 0;
+      border-radius:0; box-shadow:0 0 0 100vmax #fff, 0 1px 0 100vmax var(--border);
+      clip-path:inset(0 -100vmax -1px);
+    }
+    .bottom-nav button{ flex:none; flex-direction:row; gap:8px; font-size:13.5px; padding:9px 16px; }
+    .bottom-nav button.active{ background:var(--primary-tint); }
+    .bottom-nav .nav-ic{ font-size:16px; }
+    .top-bar{ padding-top:22px; }
+    .product-image{ height:340px; border-radius:20px; margin:20px 20px 0; }
+    .hero-back{ top:32px; left:32px; }
+    .action-bar{ border-radius:18px 18px 0 0; }
+    .toast{ bottom:32px; }
+  }
+  @media (min-width:1100px){
+    .nav-brand{
+      display:flex; align-items:center; gap:10px; position:fixed; left:28px; top:calc(12px + env(safe-area-inset-top)); z-index:21;
+      font-family:'Manrope',sans-serif; font-weight:800; font-size:16px; letter-spacing:-0.01em; color:var(--text);
+    }
+    .nav-brand .logo-mark{ width:32px; height:32px; border-radius:10px; }
+  }
+</style>
+</head>
+<body>
+
+<main class="app-shell" id="app">
+
+  <!-- ============ SPLASH / STARTUP ============
+       Shown immediately on load while the app checks for a saved session, so a
+       returning user is never flashed the wrong screen before their home opens. -->
+  <section class="screen splash-screen active buyer seller rider" id="splash" aria-label="ProFarms">
+    <div class="splash-wrap">
+      <span class="veg" style="top:14%; left:10%;" aria-hidden="true">🥬</span>
+      <span class="veg" style="top:20%; right:8%;" aria-hidden="true">🍅</span>
+      <span class="veg" style="bottom:24%; left:14%;" aria-hidden="true">🐟</span>
+      <span class="veg" style="bottom:16%; right:12%;" aria-hidden="true">🦐</span>
+      <div class="splash-logo" aria-hidden="true">
+        <svg width="46" height="46" viewBox="0 0 24 24" fill="none"><path d="M12 21C7 17 4 13.5 4 9.5C4 6.5 6.5 4 9.5 4C10.9 4 12 4.6 12 4.6C12 4.6 13.1 4 14.5 4C17.5 4 20 6.5 20 9.5C20 13.5 17 17 12 21Z" fill="white"/></svg>
+      </div>
+      <div>
+        <h1>PRO FARMS</h1>
+        <p class="tagline">Fresh harvests, delivered to your door.</p>
+      </div>
+      <div class="spinner" id="splashSpinner" role="status" aria-label="Loading"></div>
+      <p class="splash-notice" id="splashSlow" hidden>Still connecting… this can take up to a minute on a slow connection.</p>
+      <div class="splash-actions" id="splashActions" hidden>
+        <p class="splash-notice" id="splashNotice" role="alert" hidden>We couldn't connect right now. Please check your connection and try again.</p>
+        <button type="button" class="btn btn-outline btn-block" id="splashRetryBtn" hidden>Try again</button>
+        <button type="button" class="btn btn-primary btn-block" data-goto="login">Get Started →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ LOGIN ============ -->
+  <section class="screen narrow buyer seller rider" id="login">
+    <form class="auth-wrap" id="loginForm" novalidate>
+      <div class="auth-head">
+        <div class="logo-mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 21C7 17 4 13.5 4 9.5C4 6.5 6.5 4 9.5 4C10.9 4 12 4.6 12 4.6C12 4.6 13.1 4 14.5 4C17.5 4 20 6.5 20 9.5C20 13.5 17 17 12 21Z" fill="white"/></svg></div>
+        <h2>Welcome back</h2>
+        <p>Sign in to buy or sell today's freshest harvest.</p>
+      </div>
+      <label class="field-label" for="loginEmail">Email</label>
+      <div class="field"><span aria-hidden="true">📧</span><input id="loginEmail" type="email" autocomplete="email" inputmode="email" placeholder="Email address"></div>
+      <label class="field-label" for="loginPassword">Password</label>
+      <div class="field"><span aria-hidden="true">🔒</span><input id="loginPassword" type="password" autocomplete="current-password" placeholder="Password"></div>
+      <div class="form-error" id="loginError" role="alert"></div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary btn-block" id="loginSubmitBtn">Log In</button></div>
+      <div class="or-row" aria-hidden="true"><span></span>or<span></span></div>
+      <div class="form-actions"><button type="button" class="btn btn-outline btn-block" id="guestBtn">Browse as guest</button></div>
+      <p class="auth-switch">New to ProFarms? <button type="button" class="link-btn" data-goto="register">Create an account</button></p>
+    </form>
+  </section>
+
+  <!-- ============ REGISTER ============ -->
+  <section class="screen narrow buyer seller rider" id="register">
+    <div class="back-row"><button type="button" class="icon-btn" data-back="login" aria-label="Back">←</button><h2>Create Account</h2></div>
+    <form id="registerForm" novalidate>
+      <p class="px screen-intro">Choose how you'll use ProFarms.</p>
+      <div class="role-options" role="radiogroup" aria-label="Account type">
+        <button type="button" class="seller-pill reg-role-pill selected" data-reg-role="buyer" role="radio" aria-checked="true">
+          <span class="ic" aria-hidden="true">🛒</span>
+          <span class="grow"><b>Buyer</b><span class="sub">Shop fresh produce &amp; seafood</span></span>
+          <span class="reg-role-dot" aria-hidden="true"></span>
+        </button>
+        <button type="button" class="seller-pill reg-role-pill" data-reg-role="seller" role="radio" aria-checked="false">
+          <span class="ic" style="background:var(--accent-light);" aria-hidden="true">🌾</span>
+          <span class="grow"><b>Seller</b><span class="sub">Farmer, fisherman or wholesaler</span></span>
+          <span class="reg-role-dot" aria-hidden="true"></span>
+        </button>
+        <button type="button" class="seller-pill reg-role-pill" data-reg-role="rider" role="radio" aria-checked="false">
+          <span class="ic" style="background:var(--secondary-light);" aria-hidden="true">🛵</span>
+          <span class="grow"><b>Rider</b><span class="sub">Deliver orders nearby</span></span>
+          <span class="reg-role-dot" aria-hidden="true"></span>
+        </button>
+      </div>
+      <label class="field-label" for="regName">Full name</label>
+      <div class="field"><span aria-hidden="true">🙍</span><input id="regName" autocomplete="name" placeholder="Full name"></div>
+      <label class="field-label" for="regEmail">Email</label>
+      <div class="field"><span aria-hidden="true">📧</span><input id="regEmail" type="email" autocomplete="email" inputmode="email" placeholder="Email address"></div>
+      <label class="field-label" for="regPassword">Password</label>
+      <div class="field"><span aria-hidden="true">🔒</span><input id="regPassword" type="password" autocomplete="new-password" placeholder="At least 8 characters"></div>
+      <label class="field-label" for="regPhone">Phone <span class="opt">(optional)</span></label>
+      <div class="field"><span aria-hidden="true">📱</span><input id="regPhone" type="tel" autocomplete="tel" placeholder="Mobile number"></div>
+      <label class="field-label" for="regAddress">Address <span class="opt">(optional)</span></label>
+      <div class="field"><span aria-hidden="true">📍</span><input id="regAddress" autocomplete="street-address" placeholder="Barangay, town / city"></div>
+      <div class="form-error" id="registerError" role="alert"></div>
+      <div class="form-actions" style="padding-bottom:24px;"><button type="submit" class="btn btn-primary btn-block" id="registerSubmitBtn">Create account</button></div>
+    </form>
+  </section>
+
+  <!-- ============ BUYER: HOME ============ -->
+  <section class="screen wide buyer" id="buyer-home">
+    <div class="top-bar">
+      <div class="grow">
+        <p class="eyebrow" id="homeEyebrow">Welcome to ProFarms</p>
+        <h2 class="truncate" id="homeHeadline">Fresh picks near you</h2>
+        <p class="xs muted truncate" id="homeAddress" hidden></p>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="icon-btn" data-goto="buyer-cart" aria-label="Cart">🛍️<span class="count-badge" data-cart-count hidden></span></button>
+        <button type="button" class="icon-btn" data-goto="notifications" data-notif-bell aria-label="Notifications">🔔</button>
+      </div>
+    </div>
+    <form class="search-bar" id="homeSearchForm" role="search"><span aria-hidden="true">🔍</span><input id="homeSearchInput" type="search" enterkeyhint="search" placeholder="Search bangus, kangkong, sitaw…" aria-label="Search products"></form>
+    <div class="chip-row">
+      <button type="button" class="chip" data-category="Gulay"><span class="ic" aria-hidden="true">🥬</span><span>Gulay</span></button>
+      <button type="button" class="chip" data-category="Prutas"><span class="ic" aria-hidden="true">🍌</span><span>Prutas</span></button>
+      <button type="button" class="chip" data-category="Isda"><span class="ic" aria-hidden="true">🐟</span><span>Isda</span></button>
+      <button type="button" class="chip" data-category="Seafood"><span class="ic" aria-hidden="true">🦐</span><span>Seafood</span></button>
+      <button type="button" class="chip" data-category="Itlog"><span class="ic" aria-hidden="true">🥚</span><span>Itlog</span></button>
+      <button type="button" class="chip" data-category="Bigas"><span class="ic" aria-hidden="true">🌾</span><span>Bigas</span></button>
+    </div>
+    <div class="banner" role="button" tabindex="0" data-goto="post-request">
+      <span class="tag">📢 Buy requests</span>
+      <h4>Can't find what you need?</h4>
+      <p>Post a request and nearby sellers will reach out.</p>
+    </div>
+    <div class="section-head"><h3>Fresh listings</h3><button type="button" class="link-btn" data-goto="marketplace">See all</button></div>
+    <div class="card-grid" id="homeListingsGrid"></div>
+    <nav class="bottom-nav" data-nav aria-label="Main navigation"></nav>
+  </section>
+
+  <!-- ============ BUYER: MARKETPLACE ============ -->
+  <section class="screen wide buyer" id="marketplace">
+    <div class="top-bar"><h2>Marketplace</h2><button type="button" class="icon-btn" data-goto="buyer-cart" aria-label="Cart">🛍️<span class="count-badge" data-cart-count hidden></span></button></div>
+    <form class="search-bar" id="marketSearchForm" role="search"><span aria-hidden="true">🔍</span><input id="marketSearchInput" type="search" enterkeyhint="search" placeholder="Search products" aria-label="Search products"></form>
+    <div class="filter-row" id="marketCategoryRow" role="group" aria-label="Category">
+      <button type="button" class="filter-chip active" data-filter-category="">All</button>
+      <button type="button" class="filter-chip" data-filter-category="Gulay">Gulay</button>
+      <button type="button" class="filter-chip" data-filter-category="Prutas">Prutas</button>
+      <button type="button" class="filter-chip" data-filter-category="Isda">Isda</button>
+      <button type="button" class="filter-chip" data-filter-category="Seafood">Seafood</button>
+      <button type="button" class="filter-chip" data-filter-category="Itlog">Itlog</button>
+      <button type="button" class="filter-chip" data-filter-category="Bigas">Bigas</button>
+      <button type="button" class="filter-chip" data-filter-category="Other">Other</button>
+    </div>
+    <div class="card-grid" id="marketplaceGrid"></div>
+    <nav class="bottom-nav" data-nav aria-label="Main navigation"></nav>
+  </section>
+
+  <!-- ============ BUYER: PRODUCT DETAILS ============ -->
+  <section class="screen narrow buyer" id="product">
+    <div class="product-hero">
+      <div id="productImage" class="product-image" role="img" aria-label=""></div>
+      <button type="button" class="icon-btn hero-back" data-back="marketplace" aria-label="Back">←</button>
+    </div>
+    <div class="product-body">
+      <div class="row-between" style="align-items:flex-start;">
+        <h2 id="productName"></h2>
+        <span id="productPrice" class="product-price"></span>
+      </div>
+      <p id="productCategory" class="small muted" style="margin-top:4px;"></p>
+    </div>
+    <div class="seller-pill" style="margin-top:10px;">
+      <div class="avatar" id="productSellerAvatar" aria-hidden="true"></div>
+      <div class="grow"><b id="productSellerName" class="truncate" style="display:block;"></b><p>Seller</p></div>
+      <button type="button" class="btn-sm btn btn-secondary" id="productChatBtn">💬 Chat</button>
+    </div>
+    <div class="stat-row">
+      <div class="stat-card"><div class="val sm" id="productStockVal"></div><div class="lbl">Available now</div></div>
+      <div class="stat-card"><div class="val sm" id="productDeliveryFeeVal"></div><div class="lbl">Delivery fee</div></div>
+      <div class="stat-card"><div class="val sm" id="productFreshnessVal"></div><div class="lbl">Freshness</div></div>
+    </div>
+    <label class="field-label">Quantity</label>
+    <div class="field row-between qty-stepper">
+      <button type="button" class="icon-btn" id="productQtyMinus" aria-label="Decrease quantity">–</button>
+      <b id="productQtyVal" aria-live="polite">1</b>
+      <button type="button" class="icon-btn" id="productQtyPlus" aria-label="Increase quantity">+</button>
+    </div>
+    <div id="productDescriptionWrap">
+      <label class="field-label">Tungkol sa produktong ito</label>
+      <p id="productDescription" class="px product-desc"></p>
+    </div>
+    <div class="form-error" id="productCartError" role="alert"></div>
+    <div class="spacer"></div>
+    <div class="action-bar">
+      <button type="button" class="btn btn-secondary" style="flex:1;" id="addToCartBtn">Add to Cart</button>
+      <button type="button" class="btn btn-primary" style="flex:1.3;" id="buyNowBtn">Buy Now</button>
+    </div>
+  </section>
+
+  <!-- ============ BUYER: BUY REQUEST ============ -->
+  <section class="screen narrow buyer" id="post-request">
+    <div class="back-row"><button type="button" class="icon-btn" data-back="buyer-home" aria-label="Back">←</button><h2>Post a Buy Request</h2></div>
+    <p class="px screen-intro">Sellers see open requests and can message you with an offer.</p>
+    <label class="field-label" for="reqProduct">Product</label>
+    <div class="field"><span aria-hidden="true">🐟</span><input id="reqProduct" placeholder="e.g. Bangus, Kamatis"></div>
+    <label class="field-label" for="reqQty">Quantity</label>
+    <div class="field"><span aria-hidden="true">⚖️</span><input id="reqQty" placeholder="e.g. 30 kg"></div>
+    <label class="field-label" for="reqBudget">Budget</label>
+    <div class="field"><span aria-hidden="true">₱</span><input id="reqBudget" placeholder="e.g. ₱4,000 max"></div>
+    <label class="field-label" for="reqLocation">Preferred location</label>
+    <div class="field"><span aria-hidden="true">📍</span><input id="reqLocation" placeholder="Delivery / pickup area"></div>
+    <label class="field-label" for="reqDeadline">Deadline</label>
+    <div class="field"><span aria-hidden="true">📅</span><input id="reqDeadline" placeholder="Needed by…"></div>
+    <div class="form-error" id="buyRequestError" role="alert"></div>
+    <div class="form-actions"><button type="button" class="btn btn-accent btn-block" id="postRequestBtn">Post Request →</button></div>
+    <div class="section-head" style="margin-top:26px;"><h3>My posted requests</h3><button type="button" class="link-btn" id="refreshMyRequestsBtn">Refresh</button></div>
+    <div id="myBuyRequestsWrap" class="list"></div>
+  </section>
+
+  <!-- ============ BUYER: CART ============ -->
+  <section class="screen narrow buyer" id="buyer-cart">
+    <div class="back-row"><button type="button" class="icon-btn" data-back="marketplace" aria-label="Back">←</button><h2 id="cartTitle">Your Cart</h2></div>
+    <div id="cartItemsWrap"></div>
+    <div id="cartSummaryWrap">
+      <div class="summary-card">
+        <div class="summary-line"><span>Subtotal</span><span id="cartSubtotal"></span></div>
+        <div class="summary-line"><span>Delivery fee</span><span id="cartDeliveryFee"></span></div>
+        <p class="summary-note" id="cartDeliveryNote"></p>
+        <div class="divider" style="margin:8px 0 10px;"></div>
+        <div class="summary-line total"><span>Total</span><span id="cartTotal"></span></div>
+      </div>
+      <div class="form-error" id="cartError" role="alert"></div>
+      <div style="padding:4px 20px 24px;"><button type="button" class="btn btn-primary btn-block" id="proceedToCheckoutBtn">Proceed to Checkout</button></div>
+    </div>
+  </section>
+
+  <!-- ============ BUYER: CHECKOUT ============ -->
+  <section class="screen narrow buyer" id="buyer-checkout">
+    <div class="back-row"><button type="button" class="icon-btn" data-back="buyer-cart" aria-label="Back">←</button><h2>Checkout</h2></div>
+    <label class="field-label" for="checkoutNote">Delivery address &amp; instructions</label>
+    <div class="field" style="align-items:flex-start;"><span aria-hidden="true">📍</span><textarea id="checkoutNote" rows="3" maxlength="300" placeholder="House no., street, barangay, landmark…"></textarea></div>
+    <label class="field-label">Payment method</label>
+    <div class="pay-option"><span>💵 Cash on Delivery</span><span style="color:var(--primary);" aria-hidden="true">●</span></div>
+    <label class="field-label">Order summary</label>
+    <div class="summary-card" style="margin-top:0;" id="checkoutSummary"></div>
+    <div class="form-error" id="checkoutError" role="alert"></div>
+    <div style="padding:4px 20px 24px;"><button type="button" class="btn btn-primary btn-block" id="confirmOrderBtn">Confirm Order →</button></div>
+  </section>
+
+  <!-- ============ BUYER: ORDER TRACKING ============ -->
+  <section class="screen narrow buyer" id="buyer-tracking">
+    <div class="back-row"><button type="button" class="icon-btn" data-back="buyer-orders" aria-label="Back">←</button><h2>Track Your Order</h2></div>
+    <div class="status-hero">
+      <div class="status-icon" id="trackingIcon" aria-hidden="true">🧾</div>
+      <div class="grow"><b id="trackingStatusLabel"></b><p id="trackingSubtext"></p></div>
+    </div>
+    <div class="status-steps" id="trackingSteps">
+      <div class="step" data-status="pending accepted ready_for_pickup out_for_delivery delivered"><div class="dot"></div><span>Inihahanda</span></div>
+      <div class="step" data-status="ready_for_pickup out_for_delivery delivered"><div class="line"></div><div class="dot"></div><span>Handa na</span></div>
+      <div class="step" data-status="out_for_delivery delivered"><div class="line"></div><div class="dot"></div><span>Papunta na</span></div>
+      <div class="step" data-status="delivered"><div class="line"></div><div class="dot"></div><span>Delivered</span></div>
+    </div>
+    <div class="summary-card" id="trackingDetails" style="margin-top:0;" hidden></div>
+    <div class="seller-pill" id="trackingRiderPill" hidden>
+      <div class="avatar" id="trackingRiderAvatar" aria-hidden="true"></div>
+      <div class="grow"><b id="trackingRiderName"></b><p>Your rider</p></div>
+      <button type="button" class="btn btn-sm btn-secondary" id="trackingChatRiderBtn">💬 Rider</button>
+    </div>
+    <div class="form-error" id="trackingError" role="alert"></div>
+    <div style="display:flex; flex-direction:column; gap:10px; padding:8px 20px 24px;">
+      <button type="button" class="btn btn-secondary btn-block" id="trackingChatSellerBtn" hidden>💬 Message seller</button>
+      <button type="button" class="btn btn-danger-outline btn-block" id="trackingCancelBtn" hidden>Cancel Order</button>
+    </div>
+  </section>
+
+  <!-- ============ BUYER: MY ORDERS ============ -->
+  <!-- A cart can contain products from several sellers, and each one becomes
+       its own order, so the buyer needs a list of all of them. -->
+  <section class="screen buyer" id="buyer-orders">
+    <div class="top-bar">
+      <h2>My Orders</h2>
+      <button type="button" class="icon-btn" id="refreshMyOrdersBtn" aria-label="Refresh">⟳</button>
+    </div>
+    <div id="myOrdersWrap" class="list"></div>
+    <nav class="bottom-nav" data-nav aria-label="Main navigation"></nav>
+  </section>
+
+  <!-- ============ MESSAGES (all roles) ============ -->
+  <section class="screen buyer seller rider" id="chat-list">
+    <div class="top-bar"><h2>Messages</h2><button type="button" class="icon-btn" id="refreshThreadsBtn" aria-label="Refresh">⟳</button></div>
+    <div id="threadsWrap" style="padding:0 0 12px;"></div>
+    <nav class="bottom-nav" data-nav aria-label="Main navigation"></nav>
+  </section>
+
+  <!-- ============ CHAT THREAD ============ -->
+  <section class="screen narrow chat-screen buyer seller rider" id="chat-thread">
+    <div class="back-row">
+      <button type="button" class="icon-btn" data-back="chat-list" aria-label="Back">←</button>
+      <div class="avatar" id="chatAvatar" aria-hidden="true"></div>
+      <h2 class="truncate" style="font-size:15px;" id="chatWithName">Conversation</h2>
+    </div>
+    <div id="chatMessagesWrap" class="chat-messages" aria-live="polite"></div>
+    <div class="form-error" id="chatError" role="alert"></div>
+    <form class="chat-composer" id="chatForm">
+      <div class="field"><input id="chatInput" autocomplete="off" maxlength="1000" placeholder="Mag-type ng mensahe…" aria-label="Message"></div>
+      <button type="submit" class="icon-btn send-btn" id="chatSendBtn" aria-label="Send">➤</button>
+    </form>
+  </section>
+
+  <!-- ============ NOTIFICATIONS (all roles) ============ -->
+  <section class="screen narrow buyer seller rider" id="notifications">
+    <div class="back-row">
+      <button type="button" class="icon-btn" data-back="@home" aria-label="Back">←</button>
+      <h2>Notifications</h2>
+      <button type="button" class="btn btn-outline btn-sm" id="markAllReadBtn" style="margin-left:auto;">Mark all read</button>
+    </div>
+    <div id="notificationsWrap" style="padding-bottom:16px;"></div>
+  </section>
+
+  <!-- ============ PROFILE (all roles) ============ -->
+  <section class="screen buyer seller rider" id="profile">
+    <div class="top-bar"><h2>Profile</h2></div>
+    <div class="profile-head">
+      <div class="avatar lg" id="profileAvatar" aria-hidden="true"></div>
+      <b id="profileName"></b>
+      <span class="small muted" id="profileRoleLabel"></span>
+      <span class="xs muted" id="profileContact"></span>
+    </div>
+    <div class="menu-list" id="profileMenu"></div>
+    <nav class="bottom-nav" data-nav aria-label="Main navigation"></nav>
+  </section>
+
+  <!-- ============ SELLER: DASHBOARD ============ -->
+  <section class="screen wide seller" id="seller-dash">
+    <div class="top-bar">
+      <div class="grow"><p class="eyebrow" id="sellerGreeting"></p><h2 class="truncate" id="sellerDashName"></h2></div>
+      <button type="button" class="icon-btn" data-goto="notifications" data-notif-bell aria-label="Notifications">🔔</button>
+    </div>
+    <div class="stat-row">
+      <div class="stat-card"><div class="val" id="sellerRevenueVal" style="color:var(--primary-dark);">—</div><div class="lbl">Revenue (delivered)</div></div>
+      <div class="stat-card"><div class="val" id="sellerOrdersVal">—</div><div class="lbl">Total orders</div></div>
+      <div class="stat-card"><div class="val" id="sellerPendingVal">—</div><div class="lbl">Awaiting you</div></div>
+    </div>
+    <div class="panel">
+      <div class="row-between" style="margin-bottom:12px;"><b class="panel-title">Sales</b><span class="pill-tag">Last 7 days</span></div>
+      <div class="chart-bars" id="sellerChartBars"></div>
+      <div class="chart-labels" id="sellerChartLabels"></div>
+      <p class="chart-caption" id="sellerChartCaption"></p>
+    </div>
+    <div class="section-head"><h3>Open buy requests</h3><button type="button" class="link-btn" data-goto="seller-buy-requests">See all</button></div>
+    <div id="sellerDashBuyRequestsPreview" class="list" style="padding-bottom:4px;"></div>
+    <div class="section-head"><h3>Best-selling products</h3></div>
+    <div id="sellerBestSellersWrap" class="list"></div>
+    <nav class="bottom-nav" data-nav aria-label="Main navigation"></nav>
+  </section>
+
+  <!-- ============ SELLER: LISTINGS ============ -->
+  <section class="screen wide seller" id="seller-listings">
+    <div class="top-bar"><h2>My Listings</h2><button type="button" class="icon-btn" data-goto="sell-product" aria-label="New listing">➕</button></div>
+    <div class="card-grid" id="sellerListingsGrid"></div>
+    <nav class="bottom-nav" data-nav aria-label="Main navigation"></nav>
+  </section>
+
+  <!-- ============ SELLER: NEW LISTING ============ -->
+  <section class="screen narrow seller" id="sell-product">
+    <div class="back-row"><button type="button" class="icon-btn" data-back="seller-listings" aria-label="Back">←</button><h2 id="listingFormTitle">New Listing</h2></div>
+    <input type="file" id="listingImageInput" accept="image/*" hidden>
+    <button type="button" class="upload-box" id="listingUploadBox" style="margin:6px 20px 4px;"><span style="font-size:26px;" aria-hidden="true">📷</span><span id="listingImageFileName">Upload product photo (optional)</span></button>
+    <label class="field-label" for="listingName">Product name</label>
+    <div class="field"><span aria-hidden="true">🏷️</span><input id="listingName" maxlength="120" placeholder="e.g. Sariwang Bangus"></div>
+    <label class="field-label" for="listingCategory">Category</label>
+    <div class="field"><span aria-hidden="true">📂</span><select id="listingCategory">
+      <option value="Seafood">Seafood</option>
+      <option value="Isda">Isda (Fish)</option>
+      <option value="Gulay">Gulay (Vegetables)</option>
+      <option value="Prutas">Prutas (Fruits)</option>
+      <option value="Itlog">Itlog (Eggs)</option>
+      <option value="Bigas">Bigas (Rice)</option>
+      <option value="Other">Other</option>
+    </select></div>
+    <div class="field-row">
+      <div><label class="field-label" for="listingQty">Stock</label><div class="field"><span aria-hidden="true">⚖️</span><input id="listingQty" type="number" min="0" inputmode="decimal" placeholder="30"></div></div>
+      <div><label class="field-label" for="listingUnit">Unit</label><div class="field"><span aria-hidden="true">📦</span><select id="listingUnit"><option value="kg">kg</option><option value="pc">pc</option><option value="pack">pack</option><option value="sack">sack</option></select></div></div>
+    </div>
+    <label class="field-label" for="listingPrice">Price (per unit)</label>
+    <div class="field"><span aria-hidden="true">₱</span><input id="listingPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="150"></div>
+    <label class="field-label" for="listingFreshness">Freshness level</label>
+    <div class="field"><span aria-hidden="true">🌱</span><select id="listingFreshness"><option>Bagong ani ngayon</option><option>1 day ago</option><option>2+ days ago</option></select></div>
+    <label class="field-label" for="listingDescription">Description</label>
+    <div class="field" style="align-items:flex-start;"><span aria-hidden="true">📝</span><textarea id="listingDescription" rows="3" maxlength="1000" placeholder="Ilarawan ang produkto…"></textarea></div>
+    <div class="row-between" style="padding:16px 20px 0;"><span id="listingDeliveryLabel" style="font-size:13px; font-weight:700;">🚚 Delivery available</span><button type="button" class="toggle on" id="listingDeliveryToggle" role="switch" aria-checked="true" aria-labelledby="listingDeliveryLabel"></button></div>
+    <div class="form-error" id="listingError" role="alert"></div>
+    <div class="form-actions" style="padding-bottom:24px;"><button type="button" class="btn btn-primary btn-block" id="publishListingBtn">Publish Listing</button></div>
+  </section>
+
+  <!-- ============ SELLER: ORDERS ============ -->
+  <section class="screen seller" id="seller-orders">
+    <div class="top-bar"><h2>Orders</h2><button type="button" class="icon-btn" id="refreshSellerOrdersBtn" aria-label="Refresh">⟳</button></div>
+    <div id="sellerOrdersWrap" class="list"></div>
+    <nav class="bottom-nav" data-nav aria-label="Main navigation"></nav>
+  </section>
+
+  <!-- ============ SELLER: BUY REQUESTS ============ -->
+  <section class="screen seller" id="seller-buy-requests">
+    <div class="back-row"><button type="button" class="icon-btn" data-back="seller-dash" aria-label="Back">←</button><h2>Buy Requests</h2><button type="button" class="icon-btn" id="refreshSellerBuyRequestsBtn" style="margin-left:auto;" aria-label="Refresh">⟳</button></div>
+    <p class="px screen-intro">Open requests posted by buyers. Message a buyer to make an offer.</p>
+    <div id="sellerBuyRequestsWrap" class="list" style="padding-top:8px;"></div>
+  </section>
+
+  <!-- ============ RIDER: HOME (available deliveries) ============ -->
+  <section class="screen rider" id="rider-home">
+    <div class="top-bar">
+      <div class="grow"><p class="eyebrow" id="riderGreeting"></p><h2>Available deliveries</h2></div>
+      <div class="top-actions">
+        <button type="button" class="icon-btn" id="refreshRiderAvailableBtn" aria-label="Refresh">⟳</button>
+        <button type="button" class="icon-btn" data-goto="notifications" data-notif-bell aria-label="Notifications">🔔</button>
+      </div>
+    </div>
+    <div class="seller-pill" id="riderActiveBanner" role="button" tabindex="0" data-goto="rider-nav" style="cursor:pointer; border:1.5px solid var(--primary);" hidden>
+      <span class="ic" aria-hidden="true">🛵</span>
+      <div class="grow"><b id="riderActiveBannerTitle">You have an active delivery</b><p>Tap to continue</p></div>
+      <span aria-hidden="true">→</span>
+    </div>
+    <div id="riderAvailableWrap" class="list"></div>
+    <nav class="bottom-nav" data-nav aria-label="Main navigation"></nav>
+  </section>
+
+  <!-- ============ RIDER: ACTIVE DELIVERY ============ -->
+  <section class="screen rider" id="rider-nav">
+    <div class="top-bar"><h2>Active delivery</h2></div>
+    <div id="riderNavEmpty" hidden></div>
+    <div id="riderNavActive" hidden>
+      <div class="status-hero">
+        <div class="status-icon" aria-hidden="true">🛵</div>
+        <div class="grow"><b id="riderNavTitle"></b><p id="riderNavSubtext"></p></div>
+        <span id="riderNavTotal" class="earn-tag" style="font-size:15px;"></span>
+      </div>
+      <div class="status-steps" id="riderNavSteps">
+        <div class="step"><div class="dot"></div><span>Accepted</span></div>
+        <div class="step"><div class="line"></div><div class="dot"></div><span>Picked up</span></div>
+        <div class="step"><div class="line"></div><div class="dot"></div><span>Delivering</span></div>
+        <div class="step"><div class="line"></div><div class="dot"></div><span>Delivered</span></div>
+      </div>
+      <div class="card-block" id="riderNavNote" hidden></div>
+      <p class="px xs muted" id="riderNavMore" style="margin-top:10px;" hidden></p>
+      <div style="display:flex; gap:10px; padding:14px 20px;">
+        <button type="button" class="btn btn-secondary" style="flex:1;" id="riderChatBuyerBtn">💬 Buyer</button>
+        <button type="button" class="btn btn-secondary" style="flex:1;" id="riderChatSellerBtn">💬 Seller</button>
+      </div>
+      <!-- The backend accepts an optional proof-of-delivery photo on this route. -->
+      <input type="file" id="proofImageInput" accept="image/*" capture="environment" hidden>
+      <button type="button" class="upload-box" id="proofUploadBox">
+        <span style="font-size:20px;" aria-hidden="true">📷</span>
+        <span id="proofImageFileName">Attach proof-of-delivery photo (optional)</span>
+      </button>
+      <div class="form-error" id="riderNavError" role="alert"></div>
+      <div style="padding:14px 20px 24px;"><button type="button" class="btn btn-primary btn-block" id="markDeliveredBtn">Mark as Delivered ✓</button></div>
+    </div>
+    <nav class="bottom-nav" data-nav aria-label="Main navigation"></nav>
+  </section>
+
+  <!-- ============ RIDER: DELIVERIES ============ -->
+  <section class="screen rider" id="rider-deliveries">
+    <div class="top-bar"><h2>Deliveries</h2><button type="button" class="icon-btn" id="refreshRiderDeliveriesBtn" aria-label="Refresh">⟳</button></div>
+    <div id="riderDeliveriesWrap" class="list"></div>
+    <nav class="bottom-nav" data-nav aria-label="Main navigation"></nav>
+  </section>
+
+  <!-- ============ RIDER: WALLET ============ -->
+  <section class="screen rider" id="rider-wallet">
+    <div class="top-bar"><h2>Wallet</h2><button type="button" class="btn btn-sm btn-outline" data-goto="rider-dash">📈 Earnings</button></div>
+    <div style="margin:0 20px 6px; border-radius:20px; padding:20px; background:linear-gradient(135deg,var(--primary),var(--secondary)); color:#fff;">
+      <p style="font-size:12px; opacity:.88;">Total earnings</p>
+      <h2 id="riderWalletBalance" style="font-size:28px; font-weight:800; margin:6px 0 4px;">—</h2>
+      <p id="riderWalletSub" style="font-size:12px; opacity:.88;"></p>
+    </div>
+    <div class="section-head"><h3>Recent earnings</h3></div>
+    <div id="riderWalletTransactionsWrap" class="list"></div>
+    <nav class="bottom-nav" data-nav aria-label="Main navigation"></nav>
+  </section>
+
+  <!-- ============ RIDER: EARNINGS DASHBOARD ============ -->
+  <section class="screen rider" id="rider-dash">
+    <div class="back-row"><button type="button" class="icon-btn" data-back="rider-wallet" aria-label="Back">←</button><h2>Earnings</h2></div>
+    <div class="stat-row">
+      <div class="stat-card"><div class="val" id="riderTripsVal">—</div><div class="lbl">Deliveries completed</div></div>
+      <div class="stat-card"><div class="val" id="riderInProgressVal">—</div><div class="lbl">Out for delivery</div></div>
+    </div>
+    <div class="panel">
+      <div class="row-between" style="margin-bottom:12px;"><b class="panel-title">Weekly earnings</b><span class="pill-tag" id="riderWeeklyEarningsTag">—</span></div>
+      <div class="chart-bars" id="riderChartBars"></div>
+      <div class="chart-labels" id="riderChartLabels"></div>
+      <p class="chart-caption" id="riderChartCaption"></p>
+    </div>
+    <div class="section-head"><h3>Completed deliveries</h3></div>
+    <div id="riderCompletedWrap" class="list"></div>
+  </section>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</main>
+
+<!-- Where the API lives for this build (see runtime-config.js). -->
+<script src="runtime-config.js"></script>
+<script>
+  'use strict';
+
+  // ===== Backend connection =====
+  //
+  // runtime-config.js (loaded just above) decides which server this copy of
+  // the app talks to, so no JavaScript has to be edited per environment:
+  //
+  //   * Web version served by the backend: apiOrigin is empty, and the page
+  //     talks to the server it was loaded from.
+  //   * Android app: mobile/scripts/build-web.js writes the API address for
+  //     the chosen build (emulator, LAN test, or production HTTPS).
+  //
+  // The ?server= address-bar override only exists in development builds; in
+  // a production page it would let a crafted link send logins elsewhere.
+  const APP_CONFIG = Object.assign({ apiOrigin: '', env: 'web', allowServerOverride: false }, window.PROFARMS_CONFIG || {});
+  const IS_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+  const SERVER_ORIGIN = (() => {
+    if (APP_CONFIG.allowServerOverride) {
+      const override = new URLSearchParams(location.search).get('server');
+      if (override) return override.replace(/\/$/, '');
+    }
+    if (APP_CONFIG.apiOrigin) return String(APP_CONFIG.apiOrigin).replace(/\/$/, '');
+    return location.origin;
+  })();
+  const API_BASE = `${SERVER_ORIGIN}/api`;
+
+  // Shown to people whenever the server cannot be reached. Technical detail
+  // (origin, status code) goes to the console instead of the screen.
+  const NETWORK_ERROR = "We couldn't connect right now. Please try again.";
+  const OFFLINE_ERROR = "You're offline. Check your internet connection and try again.";
+  const SERVER_ERROR = 'Something went wrong on our end. Please try again.';
+  const SESSION_EXPIRED = 'Your session has ended. Please log in again.';
+  // A server that has been idle may need a while to wake up on first contact.
+  const STARTUP_TIMEOUT = 45000;
+
+  // Filled in from GET /api/meta on startup, so the delivery fee is defined
+  // once on the server instead of being duplicated here. It deliberately stays
+  // null until that request succeeds: the old default of { deliveryFee: 0 }
+  // meant a failed request quietly told buyers delivery was free.
+  let META = null;
+
+  let currentUser = null; // set after a successful login/register/restore
+  let currentRole = null; // 'buyer' | 'seller' | 'rider'; guests browse as 'buyer'
+
+  const homeByRole = { buyer:'buyer-home', seller:'seller-dash', rider:'rider-home' };
+  const ROLE_LABEL = { buyer:'Buyer', seller:'Seller', rider:'Rider' };
+
+  // The in-app navigation for each role. Shared screens (Messages, Profile)
+  // render the nav of whoever is signed in; previously they hard-coded the
+  // buyer nav, so a seller tapping "Home" there landed in the buyer app.
+  const NAV_BY_ROLE = {
+    buyer: [['buyer-home','🏠','Home'], ['marketplace','🧺','Market'], ['buyer-orders','🧾','Orders'], ['chat-list','💬','Messages'], ['profile','👤','Profile']],
+    seller:[['seller-dash','📊','Dashboard'], ['seller-listings','🧺','Listings'], ['seller-orders','📦','Orders'], ['chat-list','💬','Messages'], ['profile','👤','Profile']],
+    rider: [['rider-home','🏠','Home'], ['rider-nav','🛵','Active'], ['rider-deliveries','📦','Deliveries'], ['rider-wallet','👛','Wallet'], ['profile','👤','Profile']]
+  };
+
+  const CATEGORY_ICON = { Gulay:'🥬', Prutas:'🍌', Isda:'🐟', Seafood:'🦐', Itlog:'🥚', Bigas:'🌾' };
+
+  // Local copy of the status wording, used only if /api/meta was unreachable.
+  const STATUS_LABELS = {
+    pending: 'Waiting for the seller to accept',
+    accepted: 'Seller is preparing your order',
+    ready_for_pickup: 'Packed - waiting for a rider',
+    out_for_delivery: 'Rider is on the way',
+    delivered: 'Delivered',
+    declined: 'Declined by the seller',
+    cancelled: 'Cancelled by the buyer'
+  };
+  const STATUS_ICON = { pending:'🧾', accepted:'👩‍🌾', ready_for_pickup:'📦', out_for_delivery:'🛵', delivered:'✅', declined:'❌', cancelled:'🚫' };
+  const CANCELLABLE = ['pending', 'accepted'];
+  const TERMINAL = ['delivered', 'declined', 'cancelled'];
+
+  // ===== Remembering the logged-in user across app restarts =====
+  // Login returns a session token. Only the token is stored on the device;
+  // on startup it is checked against the server (GET /auth/me), so an expired
+  // or logged-out session can never open the app as someone.
+  const SESSION_KEY = 'profarms.session';
+  const LEGACY_SESSION_KEY = 'profarms.userId'; // older builds stored a bare user id
+  let authToken = null;
+
+  function saveSession(token){
+    authToken = token || null;
+    try { if(authToken) localStorage.setItem(SESSION_KEY, authToken); } catch(err) { /* private mode */ }
+  }
+  function clearSession(){
+    authToken = null;
+    try { localStorage.removeItem(SESSION_KEY); localStorage.removeItem(LEGACY_SESSION_KEY); } catch(err) { /* ignore */ }
+    clearDataCache();
+  }
+
+  // ===== Offline copy of recent server data =====
+  // Every successful GET is remembered on the phone (per user). When the
+  // server cannot be reached, api() hands back that saved copy instead of an
+  // error, so screens still show the last known listings, orders and messages
+  // on a weak signal. Anything that CHANGES data (POST/PATCH/DELETE) is never
+  // answered from the cache. Photos need nothing here: the server marks them
+  // immutable, so the WebView's own HTTP cache keeps them.
+  // Logging out (or an expired session) wipes all of it.
+  const CACHE_PREFIX = 'profarms.cache.';
+  const CACHED_USER_KEY = 'profarms.cachedUser';
+  const CACHE_MAX_ENTRIES = 60;
+  const CACHE_MAX_CHARS = 250000;           // skip unusually large responses
+  const CACHE_MAX_AGE = 7 * 24 * 3600 * 1000;
+  let offlineNoticeAt = 0;
+
+  function cacheKey(path){
+    const scope = path === '/meta' ? 'app' : (currentUser ? `u${currentUser.id}` : 'guest');
+    return `${CACHE_PREFIX}${scope}|${path}`;
+  }
+  function cacheKeys(){
+    const keys = [];
+    try {
+      for(let i = 0; i < localStorage.length; i++){
+        const k = localStorage.key(i);
+        if(k && k.startsWith(CACHE_PREFIX)) keys.push(k);
+      }
+    } catch(err) { /* storage unavailable */ }
+    return keys;
+  }
+  function readCache(path){
+    try {
+      const entry = JSON.parse(localStorage.getItem(cacheKey(path)) || 'null');
+      if(!entry || Date.now() - entry.t > CACHE_MAX_AGE) return null;
+      return entry;
+    } catch(err) { return null; }
+  }
+  function writeCache(path, data){
+    let text;
+    try { text = JSON.stringify({ t: Date.now(), data }); } catch(err) { return; }
+    if(text.length > CACHE_MAX_CHARS) return;
+    const put = () => localStorage.setItem(cacheKey(path), text);
+    try {
+      put();
+      const keys = cacheKeys();
+      if(keys.length > CACHE_MAX_ENTRIES){
+        // Drop the oldest entries.
+        const aged = keys.map(k => { try { return [k, JSON.parse(localStorage.getItem(k)).t || 0]; } catch(e) { return [k, 0]; } });
+        aged.sort((a, b) => a[1] - b[1]);
+        aged.slice(0, keys.length - CACHE_MAX_ENTRIES).forEach(([k]) => localStorage.removeItem(k));
+      }
+    } catch(err) {
+      // Storage full: start over rather than fail the request.
+      clearDataCache({ keepUser: true });
+      try { put(); } catch(e) { /* give up quietly */ }
+    }
+  }
+  function clearDataCache({ keepUser = false } = {}){
+    cacheKeys().forEach(k => { try { localStorage.removeItem(k); } catch(err) { /* ignore */ } });
+    if(!keepUser){ try { localStorage.removeItem(CACHED_USER_KEY); } catch(err) { /* ignore */ } }
+  }
+  function rememberUser(user){
+    try { localStorage.setItem(CACHED_USER_KEY, JSON.stringify(user)); } catch(err) { /* ignore */ }
+  }
+  function cachedUser(){
+    try { return JSON.parse(localStorage.getItem(CACHED_USER_KEY) || 'null'); } catch(err) { return null; }
+  }
+  function noteShowingSavedData(savedAt){
+    if(Date.now() - offlineNoticeAt < 20000) return; // don't repeat on every poll
+    offlineNoticeAt = Date.now();
+    toast(`Can't reach the server - showing saved data from ${formatDate(new Date(savedAt).toISOString(), true)}.`);
+  }
+
+  // Returns 'restored' | 'none' | 'unavailable'.
+  async function restoreSession(){
+    let saved = null;
+    try {
+      localStorage.removeItem(LEGACY_SESSION_KEY);
+      saved = localStorage.getItem(SESSION_KEY);
+    } catch(err) { return 'none'; }
+    if(!saved) return 'none';
+    authToken = saved;
+    try{
+      const data = await api('/auth/me', { timeout: STARTUP_TIMEOUT, noSessionRedirect: true, cache: false });
+      if(!data.user || !homeByRole[data.user.role]){ clearSession(); return 'none'; }
+      enterApp(data.user, saved);
+      return 'restored';
+    } catch(err){
+      // 401 = expired or logged out elsewhere -> forget it. Network / 5xx /
+      // 429 -> keep it, so a retry can restore the session once reachable.
+      if(err.status === 401){ clearSession(); return 'none'; }
+      console.warn('[session] could not verify saved session:', err.detail || err.message);
+      // No connection, but this phone was signed in before: open the saved
+      // copy read-only. The token is still checked by the server on the next
+      // request that gets through, and a 401 then logs the user out.
+      const user = err.network || err.status >= 500 ? cachedUser() : null;
+      if(user && homeByRole[user.role]){
+        enterApp(user, saved);
+        toast(OFFLINE_ERROR);
+        return 'restored';
+      }
+      return 'unavailable';
+    }
+  }
+
+  // Small helper so every API call reports failures the same way instead of
+  // each caller inventing its own error text. Adds the session token.
+  async function api(pathAndQuery, options = {}){
+    const { timeout = 30000, noSessionRedirect = false, token = authToken, headers = {}, cache = true, ...fetchOptions } = options;
+    const url = `${API_BASE}${pathAndQuery}`;
+    const sendHeaders = { ...headers };
+    if(token) sendHeaders.Authorization = `Bearer ${token}`;
+    const cacheable = cache && (fetchOptions.method || 'GET').toUpperCase() === 'GET';
+    const fromCache = () => {
+      const entry = cacheable ? readCache(pathAndQuery) : null;
+      if(entry) noteShowingSavedData(entry.t);
+      return entry ? entry.data : null;
+    };
+    let res;
+    try{
+      const signal = (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) ? AbortSignal.timeout(timeout) : undefined;
+      res = await fetch(url, { ...fetchOptions, headers: sendHeaders, signal });
+    } catch(err){
+      console.warn(`[api] ${fetchOptions.method || 'GET'} ${pathAndQuery} failed:`, err);
+      const saved = fromCache();
+      if(saved) return saved;
+      const e = new Error(navigator.onLine === false ? OFFLINE_ERROR : NETWORK_ERROR);
+      e.network = true; e.detail = String(err);
+      throw e;
+    }
+    let data = {};
+    try { data = await res.json(); } catch(err) { data = {}; }
+    if(res.ok && cacheable) writeCache(pathAndQuery, data);
+    if(!res.ok){
+      console.warn(`[api] ${fetchOptions.method || 'GET'} ${pathAndQuery} -> ${res.status}`, data.error || '');
+      // Server restarting / redeploying / waking up (502-504): saved copy.
+      if(res.status >= 502 && res.status <= 504){
+        const saved = fromCache();
+        if(saved) return saved;
+      }
+      // The saved session stopped being valid while the app was open.
+      if(res.status === 401 && token && !noSessionRedirect && currentUser){
+        endSession(SESSION_EXPIRED);
+      }
+      const e = new Error(res.status >= 500 ? SERVER_ERROR : (data.error || SERVER_ERROR));
+      e.status = res.status;
+      throw e;
+    }
+    return data;
+  }
+
+  // Random id for "this exact request", so a retried checkout is recognised.
+  function requestKey(){
+    if(window.crypto && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  async function loadMeta(){
+    try{
+      META = await api('/meta', { timeout: STARTUP_TIMEOUT });
+      return true;
+    } catch(err){
+      console.warn('[meta] unavailable:', err.detail || err.message);
+      return false;
+    }
+  }
+  function deliveryFee(){
+    const fee = META ? Number(META.deliveryFee) : NaN;
+    return Number.isFinite(fee) ? fee : null;
+  }
+  function statusLabel(status){
+    const labels = (META && META.statusLabels) || {};
+    return labels[status] || STATUS_LABELS[status] || String(status || '').replace(/_/g, ' ');
+  }
+
+  // ===== Small rendering helpers =====
+  function escapeHtml(str){
+    const div = document.createElement('div');
+    div.textContent = str ?? '';
+    return div.innerHTML;
+  }
+  // Escapes for use inside a double-quoted HTML attribute (escapeHtml alone
+  // leaves quotes as-is, because it is built for text content).
+  function attr(str){
+    return escapeHtml(String(str ?? '')).replace(/"/g, '&quot;');
+  }
+
+  // Photos are stored as "/uploads/<name>" and served by the API server.
+  function fileUrl(relativeUrl){
+    if(!relativeUrl) return null;
+    return /^https?:\/\//i.test(relativeUrl) ? relativeUrl : `${SERVER_ORIGIN}${relativeUrl}`;
+  }
+
+  // `url` is put inside a CSS url(...), where escapeHtml is NOT enough -- a
+  // quote in the value could break out of the style. The server only ever
+  // generates safe filenames, but encodeURI here means the frontend does not
+  // depend on that being true.
+  function cssUrl(url){
+    return `url('${encodeURI(url).replace(/'/g, "%27")}')`;
+  }
+
+  function peso(value){
+    const n = Number(value);
+    if(!Number.isFinite(n)) return '—';
+    return `₱${n.toLocaleString('en-PH', { maximumFractionDigits: 2 })}`;
+  }
+  function qtyUnit(qty, unit){
+    return `${escapeHtml(String(qty ?? ''))}${escapeHtml(unit || '')}`;
+  }
+  function firstName(name){
+    return String(name || '').trim().split(/\s+/)[0] || '';
+  }
+  function greeting(){
+    const h = new Date().getHours();
+    return h < 12 ? 'Magandang umaga 👋' : h < 18 ? 'Magandang hapon 👋' : 'Magandang gabi 👋';
+  }
+  function formatDate(iso, withTime){
+    const d = new Date(iso);
+    if(isNaN(d)) return '';
+    return withTime
+      ? d.toLocaleString(undefined, { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' })
+      : d.toLocaleDateString(undefined, { month:'short', day:'numeric' });
+  }
+
+  // Initials avatars instead of the old flat grey (#ddd) circles.
+  const AVATAR_TONES = [['#E8F5E9','#1B5E20'], ['#E1F5FE','#01579B'], ['#FFF3E0','#B25E00'], ['#F3E5F5','#6A1B9A']];
+  function initials(name){
+    const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+    if(!parts.length) return '?';
+    const first = Array.from(parts[0])[0] || '';
+    const last = parts.length > 1 ? (Array.from(parts[parts.length - 1])[0] || '') : '';
+    return (first + last).toUpperCase();
+  }
+  function avatarTone(name){
+    let h = 0;
+    for(const ch of String(name || '')) h = (h * 31 + ch.codePointAt(0)) >>> 0;
+    return AVATAR_TONES[h % AVATAR_TONES.length];
+  }
+  function avatarHtml(name){
+    const [bg, fg] = avatarTone(name);
+    return `<div class="avatar" style="background:${bg}; color:${fg};" aria-hidden="true">${escapeHtml(initials(name))}</div>`;
+  }
+  function setAvatar(el, name){
+    if(!el) return;
+    const [bg, fg] = avatarTone(name);
+    el.textContent = initials(name);
+    el.style.background = bg;
+    el.style.color = fg;
+  }
+
+  function statusPill(status, label){
+    const cls = String(status || '').replace(/[^a-z_]/g, '');
+    return `<span class="status-pill s-${cls}">${escapeHtml(label || String(status || '').replace(/_/g, ' '))}</span>`;
+  }
+
+  // Loading / empty / error blocks. `icon` must be a constant from this file,
+  // never user data; everything else is escaped.
+  function stateHtml({ icon = '', title = '', body = '', retry = false, action = null, compact = false } = {}){
+    return `<div class="state${compact ? ' compact' : ''}">`
+      + (icon ? `<div class="state-ic" aria-hidden="true">${icon}</div>` : '')
+      + (title ? `<p class="state-title">${escapeHtml(title)}</p>` : '')
+      + (body ? `<p class="state-body">${escapeHtml(body)}</p>` : '')
+      + (retry ? '<button type="button" class="btn btn-outline btn-sm" data-retry>Try again</button>' : '')
+      + (action ? `<button type="button" class="btn btn-primary btn-sm" data-goto="${attr(action.goto)}">${escapeHtml(action.label)}</button>` : '')
+      + '</div>';
+  }
+  function loadingHtml(label = 'Loading…', compact = false){
+    return `<div class="state${compact ? ' compact' : ''}" role="status"><div class="spinner"></div><p class="state-body">${escapeHtml(label)}</p></div>`;
+  }
+  function errorHtml(err, compact = false){
+    return stateHtml({ icon:'⚠️', title:"Couldn't load this", body: err && err.message ? err.message : NETWORK_ERROR, retry:true, compact });
+  }
+  function signInHtml(what){
+    return stateHtml({ icon:'🔒', title:`Log in to see ${what}.`, action:{ label:'Log in', goto:'login' } });
+  }
+  function skeletonCards(n){
+    return Array.from({ length:n }, () =>
+      '<div class="p-card skeleton" aria-hidden="true"><div class="img"></div><div class="body"><div class="sk-line"></div><div class="sk-line short"></div></div></div>'
+    ).join('');
+  }
+
+  let toastTimer = null;
+  function toast(message){
+    const el = document.getElementById('toast');
+    el.textContent = message;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 3500);
+  }
+
+  function showFormError(id, message){
+    const el = document.getElementById(id);
+    el.textContent = message;
+    el.classList.add('show');
+  }
+  function clearFormError(id){
+    const el = document.getElementById(id);
+    el.textContent = '';
+    el.classList.remove('show');
+  }
+
+  // ===== Authentication =====
+  function applyLoggedInUser(user, token){
+    currentUser = user;
+    saveSession(token);
+    rememberUser(user);
+    refreshNotificationBadge();
+  }
+
+  function setRole(role){
+    currentRole = role;
+    document.body.dataset.role = role || '';
+  }
+
+  // One path into the app for login, registration and session restore, so
+  // the role and the home screen can never disagree.
+  function enterApp(user, token){
+    applyLoggedInUser(user, token);
+    setRole(user.role);
+    showScreen(homeByRole[user.role], { reset: true });
+  }
+
+  async function doLogin(){
+    clearFormError('loginError');
+    const email = document.getElementById('loginEmail').value.trim();
+    const passwordEl = document.getElementById('loginPassword');
+    const password = passwordEl.value;
+    if(!email || !password){
+      showFormError('loginError', 'Please enter both email and password.');
+      return;
+    }
+    const btn = document.getElementById('loginSubmitBtn');
+    btn.disabled = true; btn.textContent = 'Logging in…';
+    try{
+      const data = await api('/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+      passwordEl.value = '';
+      enterApp(data.user, data.token);
+    } catch(err){
+      showFormError('loginError', err.message);
+    } finally {
+      btn.disabled = false; btn.textContent = 'Log In';
+    }
+  }
+
+  let selectedRegRole = 'buyer';
+  document.querySelectorAll('.reg-role-pill').forEach(pill => {
+    pill.addEventListener('click', () => {
+      selectedRegRole = pill.dataset.regRole;
+      document.querySelectorAll('.reg-role-pill').forEach(p => {
+        const on = p === pill;
+        p.classList.toggle('selected', on);
+        p.setAttribute('aria-checked', on ? 'true' : 'false');
+      });
+    });
+  });
+
+  async function doRegister(){
+    clearFormError('registerError');
+    const name = document.getElementById('regName').value.trim();
+    const email = document.getElementById('regEmail').value.trim();
+    const password = document.getElementById('regPassword').value;
+    if(!name || !email || !password){
+      showFormError('registerError', 'Please fill in your name, email, and password.');
+      return;
+    }
+    const minLength = (META && Number(META.minPasswordLength)) || 8;
+    if(password.length < minLength){
+      showFormError('registerError', `Password must be at least ${minLength} characters.`);
+      return;
+    }
+    const btn = document.getElementById('registerSubmitBtn');
+    btn.disabled = true; btn.textContent = 'Creating account…';
+    try{
+      const data = await api('/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name, email, password, role: selectedRegRole,
+          phone: document.getElementById('regPhone').value.trim(),
+          address: document.getElementById('regAddress').value.trim()
+        })
+      });
+      ['regName','regEmail','regPassword','regPhone','regAddress'].forEach(id => { document.getElementById(id).value = ''; });
+      enterApp(data.user, data.token);
+    } catch(err){
+      showFormError('registerError', err.message);
+    } finally {
+      btn.disabled = false; btn.textContent = 'Create account';
+    }
+  }
+
+  // Forget everything about the signed-in user on this device and return to
+  // the login screen, optionally explaining why.
+  function endSession(message){
+    clearSession();
+    stopPolls();
+    currentUser = null;
+    setRole(null);
+    cart = [];
+    lastOrderId = null;
+    chatWith = null;
+    activeRiderOrderId = null;
+    currentViewedListing = null;
+    listingEditTarget = null;
+    updateCartBadges();
+    document.querySelectorAll('[data-notif-bell]').forEach(b => b.classList.remove('has-dot'));
+    document.getElementById('checkoutNote').value = '';
+    clearFormError('loginError');
+    showScreen('login', { reset: true });
+    if(message) showFormError('loginError', message);
+  }
+
+  function logout(){
+    // Tell the server to invalidate this device's token. Fire-and-forget:
+    // logging out must work offline too.
+    if(authToken) api('/auth/logout', { method: 'POST', token: authToken, noSessionRedirect: true }).catch(() => {});
+    endSession();
+  }
+
+  document.getElementById('loginForm').addEventListener('submit', (e) => { e.preventDefault(); doLogin(); });
+  document.getElementById('registerForm').addEventListener('submit', (e) => { e.preventDefault(); doRegister(); });
+  document.getElementById('guestBtn').addEventListener('click', () => {
+    currentUser = null;
+    setRole('buyer');
+    showScreen('buyer-home', { reset: true });
+  });
+
+  // ===== Listings (seller posts / buyer browses) =====
+  let listingsCache = {};
+  const marketState = { q: '', category: '' };
+  let marketRequestSeq = 0;
+
+  function renderListingCard(listing, opts = {}){
+    const imgUrl = fileUrl(listing.imageUrl);
+    const soldOut = Number(listing.qty) <= 0;
+    const badge = soldOut ? 'Sold out' : (listing.freshness || '');
+    const stockLine = soldOut ? 'Out of stock' : `${qtyUnit(listing.qty, listing.unit)} left`;
+    const imgInner = imgUrl ? '' : (CATEGORY_ICON[listing.category] || '🧺');
+    const imgAttrs = imgUrl ? `class="img" style="background-image:${attr(cssUrl(imgUrl))}"` : 'class="img no-img"';
+    // Sellers get a delete button on their own cards; buyers get a card that
+    // opens the product. Owner cards are deliberately not clickable -- they
+    // used to open the buyer product screen for the seller.
+    const ownerTools = opts.owner
+      ? `<div style="display:flex; gap:6px; margin-top:8px;">
+           <button type="button" class="btn btn-secondary btn-sm" style="flex:1;" data-edit-listing-id="${attr(listing.id)}">Edit</button>
+           <button type="button" class="btn btn-outline btn-sm" style="flex:1;" data-delete-listing-id="${attr(listing.id)}">Delete</button>
+         </div>`
+      : '';
+    const cardAttrs = opts.owner ? '' : `role="button" tabindex="0" data-view-listing="${attr(listing.id)}" aria-label="${attr(listing.name)}"`;
+    return `
+      <div class="p-card${soldOut ? ' sold-out' : ''}" ${cardAttrs}>
+        <div ${imgAttrs}>
+          ${imgInner ? `<span aria-hidden="true">${imgInner}</span>` : ''}
+          ${badge ? `<span class="badge">${escapeHtml(badge)}</span>` : ''}
+        </div>
+        <div class="body">
+          <div class="name">${escapeHtml(listing.name)}</div>
+          <div class="meta">${opts.owner ? '' : (listing.sellerName ? `${escapeHtml(listing.sellerName)} · ` : '')}${stockLine}</div>
+          <div class="price">${peso(listing.price)}/${escapeHtml(listing.unit)}</div>
+          ${ownerTools}
+        </div>
+      </div>`;
+  }
+
+  async function loadBuyerHome(){
+    const eyebrow = document.getElementById('homeEyebrow');
+    const headline = document.getElementById('homeHeadline');
+    const addressEl = document.getElementById('homeAddress');
+    if(currentUser){
+      eyebrow.textContent = greeting();
+      headline.textContent = `Hi, ${firstName(currentUser.name)}`;
+      addressEl.textContent = currentUser.address ? `📍 ${currentUser.address}` : '';
+      addressEl.hidden = !currentUser.address;
+    } else {
+      eyebrow.textContent = 'Welcome to ProFarms';
+      headline.textContent = 'Fresh picks near you';
+      addressEl.hidden = true;
+    }
+    refreshNotificationBadge();
+
+    const grid = document.getElementById('homeListingsGrid');
+    grid.innerHTML = skeletonCards(4);
+    try{
+      const data = await api('/listings');
+      const listings = data.listings || [];
+      listings.forEach(l => { listingsCache[l.id] = l; });
+      grid.innerHTML = listings.length
+        ? listings.slice(0, 8).map(l => renderListingCard(l)).join('')
+        : stateHtml({ icon:'🧺', title:'No fresh listings nearby yet.', body:'Check back soon or try another category.' });
+    } catch(err){
+      grid.innerHTML = errorHtml(err);
+    }
+  }
+
+  function syncMarketControls(){
+    document.getElementById('marketSearchInput').value = marketState.q;
+    document.querySelectorAll('#marketCategoryRow [data-filter-category]').forEach(chip => {
+      const on = chip.dataset.filterCategory === marketState.category;
+      chip.classList.toggle('active', on);
+      chip.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  function openMarketplace({ q, category } = {}){
+    if(q !== undefined) marketState.q = q;
+    if(category !== undefined) marketState.category = category;
+    syncMarketControls();
+    showScreen('marketplace');
+  }
+
+  async function loadMarketplace(){
+    const grid = document.getElementById('marketplaceGrid');
+    const seq = ++marketRequestSeq;
+    syncMarketControls();
+    grid.innerHTML = skeletonCards(6);
+    const params = new URLSearchParams();
+    if(marketState.q) params.set('q', marketState.q);
+    if(marketState.category) params.set('category', marketState.category);
+    const query = params.toString();
+    try{
+      const data = await api(`/listings${query ? `?${query}` : ''}`);
+      if(seq !== marketRequestSeq) return; // a newer search already replaced this one
+      const listings = data.listings || [];
+      listings.forEach(l => { listingsCache[l.id] = l; });
+      const filtered = Boolean(marketState.q || marketState.category);
+      grid.innerHTML = listings.length
+        ? listings.map(l => renderListingCard(l)).join('')
+        : filtered
+          ? stateHtml({ icon:'🔍', title:'No listings match your search.', body:'Try another keyword or category.' })
+          : stateHtml({ icon:'🧺', title:'No fresh listings nearby yet.', body:'Check back soon or try another category.' });
+    } catch(err){
+      if(seq !== marketRequestSeq) return;
+      grid.innerHTML = errorHtml(err);
+    }
+  }
+
+  document.getElementById('homeSearchForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const input = document.getElementById('homeSearchInput');
+    openMarketplace({ q: input.value.trim(), category: '' });
+    input.value = '';
+  });
+  document.getElementById('marketSearchForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    clearTimeout(marketSearchTimer);
+    marketState.q = document.getElementById('marketSearchInput').value.trim();
+    loadMarketplace();
+  });
+  let marketSearchTimer = null;
+  document.getElementById('marketSearchInput').addEventListener('input', (e) => {
+    clearTimeout(marketSearchTimer);
+    marketSearchTimer = setTimeout(() => {
+      const q = e.target.value.trim();
+      if(q === marketState.q) return;
+      marketState.q = q;
+      loadMarketplace();
+    }, 300);
+  });
+  document.getElementById('marketCategoryRow').addEventListener('click', (e) => {
+    const chip = e.target.closest('[data-filter-category]');
+    if(!chip) return;
+    marketState.category = chip.dataset.filterCategory;
+    loadMarketplace();
+  });
+
+  async function loadSellerListings(){
+    const grid = document.getElementById('sellerListingsGrid');
+    const addCard = `<div class="p-card add-card" role="button" tabindex="0" data-goto="sell-product"><span style="font-size:26px;" aria-hidden="true">➕</span><span>Add listing</span></div>`;
+    if(!currentUser || currentUser.role !== 'seller'){
+      grid.innerHTML = signInHtml('your listings');
+      return;
+    }
+    grid.innerHTML = skeletonCards(3);
+    try{
+      const data = await api(`/listings?sellerId=${encodeURIComponent(currentUser.id)}`);
+      const listings = data.listings || [];
+      listings.forEach(l => { listingsCache[l.id] = l; });
+      grid.innerHTML = listings.length
+        ? listings.map(l => renderListingCard(l, { owner: true })).join('') + addCard
+        : stateHtml({ icon:'🌾', title:"You haven't posted anything yet.", body:'Add your first listing so buyers can find it.', action:{ label:'Add listing', goto:'sell-product' } });
+    } catch(err){
+      grid.innerHTML = errorHtml(err);
+    }
+  }
+
+  // Edit or delete a listing (seller only). Delete is a soft delete on the
+  // server: past orders that reference the product still resolve correctly.
+  document.getElementById('sellerListingsGrid').addEventListener('click', async (e) => {
+    const editBtn = e.target.closest('[data-edit-listing-id]');
+    if(editBtn){
+      const listing = listingsCache[editBtn.dataset.editListingId];
+      if(listing){ listingEditTarget = listing; showScreen('sell-product'); }
+      return;
+    }
+    const btn = e.target.closest('[data-delete-listing-id]');
+    if(!btn || !currentUser) return;
+    if(!confirm('Remove this listing from the marketplace?')) return;
+    btn.disabled = true; btn.textContent = 'Deleting…';
+    try{
+      await api(`/listings/${encodeURIComponent(btn.dataset.deleteListingId)}`, { method: 'DELETE' });
+      toast('Listing removed.');
+    } catch(err){
+      toast(err.message);
+    } finally {
+      loadSellerListings();
+    }
+  });
+
+  // Phone cameras produce 3–12 MB photos. Shrinking them on the device first
+  // makes uploads fast on mobile data and keeps storage small. Anything the
+  // device cannot decode is sent unchanged and checked by the server.
+  const MAX_PHOTO_EDGE = 1600;
+  async function prepareImageForUpload(file){
+    if(!file || file.type === 'image/gif') return file;
+    let bitmap = null;
+    try{
+      bitmap = typeof createImageBitmap === 'function'
+        ? await createImageBitmap(file, { imageOrientation: 'from-image' })
+        : null;
+    } catch(err){ bitmap = null; }
+    if(!bitmap) return file;
+    const scale = Math.min(1, MAX_PHOTO_EDGE / Math.max(bitmap.width, bitmap.height));
+    const small = scale === 1 && file.size <= 1024 * 1024 && ['image/jpeg','image/png','image/webp'].includes(file.type);
+    if(small){ bitmap.close && bitmap.close(); return file; }
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close && bitmap.close();
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+    if(!blob) return file;
+    return new File([blob], (file.name || 'photo').replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
+  }
+  function photoTooLarge(file){
+    const max = (META && Number(META.maxUploadBytes)) || 5 * 1024 * 1024;
+    return file && file.size > max ? `That photo is too large (max ${Math.round(max / (1024 * 1024))} MB).` : '';
+  }
+
+  let listingImageFile = null;
+  // Set right before opening the form to edit an existing listing; the form
+  // opened from "New listing" starts empty.
+  let listingEditTarget = null;
+  let editingListingId = null;
+  const listingUploadBox = document.getElementById('listingUploadBox');
+  const listingImageInput = document.getElementById('listingImageInput');
+  listingUploadBox.addEventListener('click', () => listingImageInput.click());
+  listingImageInput.addEventListener('change', (e) => {
+    listingImageFile = e.target.files[0] || null;
+    document.getElementById('listingImageFileName').textContent =
+      listingImageFile ? listingImageFile.name : listingPhotoPrompt();
+  });
+  function listingPhotoPrompt(){
+    return editingListingId ? 'Replace photo (optional)' : 'Upload product photo (optional)';
+  }
+
+  const listingDeliveryToggle = document.getElementById('listingDeliveryToggle');
+  function setDeliveryToggle(on){
+    listingDeliveryToggle.classList.toggle('on', on);
+    listingDeliveryToggle.setAttribute('aria-checked', on ? 'true' : 'false');
+  }
+  listingDeliveryToggle.addEventListener('click', () => setDeliveryToggle(!listingDeliveryToggle.classList.contains('on')));
+
+  // Select a value even if it is not one of the built-in options (e.g. a
+  // listing created with a category this form does not offer), so saving an
+  // edit never silently changes it.
+  function setSelectValue(select, value){
+    if(!value) return;
+    if(![...select.options].some(o => o.value === value)){
+      const opt = document.createElement('option');
+      opt.value = value; opt.textContent = value; opt.dataset.temporary = '1';
+      select.appendChild(opt);
+    }
+    select.value = value;
+  }
+
+  function resetListingForm(){
+    ['listingName','listingPrice','listingQty','listingDescription'].forEach(id => {
+      document.getElementById(id).value = '';
+    });
+    document.querySelectorAll('#sell-product option[data-temporary]').forEach(o => o.remove());
+    ['listingCategory','listingUnit','listingFreshness'].forEach(id => { document.getElementById(id).selectedIndex = 0; });
+    listingImageFile = null;
+    listingImageInput.value = '';
+    setDeliveryToggle(true);
+    clearFormError('listingError');
+  }
+
+  function prepareListingForm(){
+    const editing = listingEditTarget;
+    listingEditTarget = null;
+    editingListingId = editing ? editing.id : null;
+    resetListingForm();
+    document.getElementById('listingFormTitle').textContent = editing ? 'Edit Listing' : 'New Listing';
+    document.getElementById('publishListingBtn').textContent = editing ? 'Save Changes' : 'Publish Listing';
+    document.getElementById('listingImageFileName').textContent = listingPhotoPrompt();
+    if(!editing) return;
+    document.getElementById('listingName').value = editing.name || '';
+    document.getElementById('listingPrice').value = editing.price ?? '';
+    document.getElementById('listingQty').value = editing.qty ?? '';
+    document.getElementById('listingDescription').value = editing.description || '';
+    setSelectValue(document.getElementById('listingCategory'), editing.category);
+    setSelectValue(document.getElementById('listingUnit'), editing.unit);
+    setSelectValue(document.getElementById('listingFreshness'), editing.freshness);
+    setDeliveryToggle(editing.deliveryAvailable !== false);
+  }
+
+  async function doPublishListing(){
+    clearFormError('listingError');
+    if(!currentUser || currentUser.role !== 'seller'){
+      showFormError('listingError', 'Please log in with a seller account to post a listing.');
+      return;
+    }
+    const name = document.getElementById('listingName').value.trim();
+    const price = document.getElementById('listingPrice').value;
+    if(!name || !price){
+      showFormError('listingError', 'Product name and price are required.');
+      return;
+    }
+    const editingId = editingListingId;
+    const idleLabel = editingId ? 'Save Changes' : 'Publish Listing';
+    const btn = document.getElementById('publishListingBtn');
+    btn.disabled = true; btn.textContent = editingId ? 'Saving…' : 'Publishing…';
+    try{
+      const photo = listingImageFile ? await prepareImageForUpload(listingImageFile) : null;
+      const tooLarge = photoTooLarge(photo);
+      if(tooLarge){ showFormError('listingError', tooLarge); return; }
+
+      const fd = new FormData();
+      fd.append('name', name);
+      fd.append('category', document.getElementById('listingCategory').value);
+      fd.append('price', price);
+      fd.append('qty', document.getElementById('listingQty').value || '0');
+      fd.append('unit', document.getElementById('listingUnit').value);
+      fd.append('freshness', document.getElementById('listingFreshness').value);
+      fd.append('description', document.getElementById('listingDescription').value.trim());
+      fd.append('deliveryAvailable', listingDeliveryToggle.classList.contains('on') ? 'true' : 'false');
+      if(photo) fd.append('image', photo);
+
+      if(editingId){
+        await api(`/listings/${encodeURIComponent(editingId)}`, { method: 'PATCH', body: fd, timeout: 90000 });
+      } else {
+        await api('/listings', { method: 'POST', body: fd, timeout: 90000 });
+      }
+      editingListingId = null;
+      resetListingForm();
+      toast(editingId ? 'Listing updated.' : 'Listing published.');
+      showScreen('seller-listings');
+    } catch(err){
+      showFormError('listingError', err.message);
+    } finally {
+      btn.disabled = false; btn.textContent = idleLabel;
+    }
+  }
+  document.getElementById('publishListingBtn').addEventListener('click', doPublishListing);
+
+  // ===== Product details =====
+  let currentViewedListing = null;
+
+  async function viewProduct(id){
+    let listing = listingsCache[id];
+    if(!listing){
+      try{
+        listing = (await api(`/listings/${encodeURIComponent(id)}`)).listing;
+      } catch(err){
+        toast(err.message);
+        return;
+      }
+    }
+    renderProductDetail(listing);
+    showScreen('product');
+    // The cached copy may be stale (stock changes as people order), so refresh
+    // it in the background and re-render if the buyer is still looking at it.
+    api(`/listings/${encodeURIComponent(id)}`).then(data => {
+      if(!data.listing) return;
+      const changed = JSON.stringify(data.listing) !== JSON.stringify(listingsCache[id]);
+      listingsCache[id] = data.listing;
+      if(!changed || activeScreenId !== 'product' || !currentViewedListing || currentViewedListing.id !== id) return;
+      // Re-render with fresh stock, but keep what the buyer already did on
+      // this screen (chosen quantity, any message they were just shown).
+      const qtyEl = document.getElementById('productQtyVal');
+      const errEl = document.getElementById('productCartError');
+      const qtyShown = qtyEl.textContent;
+      const errShown = errEl.classList.contains('show') ? errEl.textContent : '';
+      renderProductDetail(data.listing);
+      const max = Math.max(1, Math.floor(Number(data.listing.qty)) || 1);
+      qtyEl.textContent = String(Math.min(max, parseInt(qtyShown, 10) || 1));
+      if(errShown && !errEl.classList.contains('show')) showFormError('productCartError', errShown);
+    }).catch(() => { /* the cached copy is still shown */ });
+  }
+
+  function renderProductDetail(listing){
+    currentViewedListing = listing;
+    const imgUrl = fileUrl(listing.imageUrl);
+    const imgEl = document.getElementById('productImage');
+    imgEl.style.backgroundImage = imgUrl ? cssUrl(imgUrl) : 'none';
+    imgEl.textContent = imgUrl ? '' : (CATEGORY_ICON[listing.category] || '🧺');
+    imgEl.setAttribute('aria-label', listing.name || '');
+    document.getElementById('productName').textContent = listing.name;
+    document.getElementById('productPrice').textContent = `${peso(listing.price)}/${listing.unit}`;
+    document.getElementById('productCategory').textContent = listing.category || '';
+    document.getElementById('productSellerName').textContent = listing.sellerName || '';
+    setAvatar(document.getElementById('productSellerAvatar'), listing.sellerName);
+    document.getElementById('productStockVal').textContent = `${listing.qty}${listing.unit}`;
+    const fee = deliveryFee();
+    document.getElementById('productDeliveryFeeVal').textContent = fee === null ? '—' : peso(fee);
+    document.getElementById('productFreshnessVal').textContent = listing.freshness || '—';
+    const desc = (listing.description || '').trim();
+    document.getElementById('productDescription').textContent = desc;
+    document.getElementById('productDescriptionWrap').hidden = !desc;
+    document.getElementById('productQtyVal').textContent = '1';
+    clearFormError('productCartError');
+
+    const chatBtn = document.getElementById('productChatBtn');
+    chatBtn.hidden = !listing.sellerId || (currentUser && currentUser.id === listing.sellerId);
+    chatBtn.dataset.chatUserId = listing.sellerId || '';
+    chatBtn.dataset.chatUserName = listing.sellerName || '';
+
+    // Sold out: disable the buttons rather than letting the buyer get an error
+    // only after they reach checkout.
+    const soldOut = Number(listing.qty) <= 0;
+    ['addToCartBtn','buyNowBtn'].forEach(id => { document.getElementById(id).disabled = soldOut; });
+    if(soldOut) showFormError('productCartError', 'This product is sold out right now.');
+  }
+
+  // ===== Quantity stepper on product detail =====
+  document.getElementById('productQtyMinus').addEventListener('click', () => {
+    const el = document.getElementById('productQtyVal');
+    el.textContent = Math.max(1, (parseInt(el.textContent, 10) || 1) - 1);
+  });
+  document.getElementById('productQtyPlus').addEventListener('click', () => {
+    const el = document.getElementById('productQtyVal');
+    const max = currentViewedListing ? Math.max(1, Math.floor(Number(currentViewedListing.qty)) || 1) : 1;
+    el.textContent = Math.min(max, (parseInt(el.textContent, 10) || 1) + 1);
+  });
+
+  // ===== Cart (client-side, feeds POST /api/orders per item at checkout) =====
+  // The delivery fee comes from GET /api/meta, which reads it from config.js
+  // on the server -- the same value the server puts on each order.
+  let cart = []; // { listingId, name, price, unit, qty, sellerId, sellerName, imageUrl }
+
+  function updateCartBadges(){
+    const count = cart.length;
+    document.querySelectorAll('[data-cart-count]').forEach(el => {
+      el.textContent = String(count);
+      el.hidden = count === 0;
+    });
+  }
+
+  function addCurrentProductToCart(){
+    clearFormError('productCartError');
+    if(!currentViewedListing){ return false; }
+    if(!currentUser || currentUser.role !== 'buyer'){
+      showFormError('productCartError', 'Log in with a buyer account to order.');
+      return false;
+    }
+    const qty = parseInt(document.getElementById('productQtyVal').textContent, 10) || 1;
+    const listing = currentViewedListing;
+    const stock = Number(listing.qty) || 0;
+    const existing = cart.find(item => item.listingId === listing.id);
+    // Adding twice used to be able to push the cart past the available stock,
+    // because only the stepper checked the maximum -- not the add itself.
+    const alreadyInCart = existing ? existing.qty : 0;
+    if(alreadyInCart + qty > stock){
+      showFormError('productCartError', `Only ${stock}${listing.unit} available, and you already have ${alreadyInCart}${listing.unit} in your cart.`);
+      return false;
+    }
+    if(existing){
+      existing.qty += qty;
+      existing.checkoutKey = null; // a different order now; see doConfirmOrder
+    } else {
+      cart.push({
+        listingId: listing.id,
+        name: listing.name,
+        price: listing.price,
+        unit: listing.unit,
+        qty,
+        sellerId: listing.sellerId,
+        sellerName: listing.sellerName,
+        imageUrl: listing.imageUrl
+      });
+    }
+    updateCartBadges();
+    return true;
+  }
+
+  document.getElementById('addToCartBtn').addEventListener('click', () => {
+    if(addCurrentProductToCart()) showScreen('buyer-cart');
+  });
+  document.getElementById('buyNowBtn').addEventListener('click', () => {
+    if(addCurrentProductToCart()) showScreen('buyer-checkout');
+  });
+
+  function cartTotals(){
+    const subtotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+    // One order is created per cart line, and the server charges the delivery
+    // fee per order -- so the cart must show the fee per line too, otherwise
+    // a 3-item cart quotes one fee and then charges three. If the fee is not
+    // known (metadata unavailable), totals are unknown too -- never ₱0.
+    const fee = deliveryFee();
+    const delivery = fee === null ? null : cart.length * fee;
+    return { subtotal, deliveryFee: delivery, total: delivery === null ? null : subtotal + delivery };
+  }
+
+  function renderCart(){
+    const wrap = document.getElementById('cartItemsWrap');
+    const summary = document.getElementById('cartSummaryWrap');
+    document.getElementById('cartTitle').textContent = cart.length ? `Your Cart (${cart.length})` : 'Your Cart';
+    if(cart.length === 0){
+      wrap.innerHTML = stateHtml({ icon:'🛍️', title:'Your cart is empty.', body:'Browse the marketplace to add something fresh.', action:{ label:'Browse marketplace', goto:'marketplace' } });
+      summary.hidden = true;
+      return;
+    }
+    summary.hidden = false;
+    const bySeller = {};
+    cart.forEach((item, idx) => {
+      const key = item.sellerName || '';
+      if(!bySeller[key]) bySeller[key] = [];
+      bySeller[key].push({ ...item, idx });
+    });
+    wrap.innerHTML = Object.entries(bySeller).map(([sellerName, items]) => `
+      ${sellerName ? `<div class="px xs" style="font-weight:800; color:var(--text-muted); margin:10px 0 8px; letter-spacing:.03em;">${escapeHtml(sellerName.toUpperCase())}</div>` : ''}
+      ${items.map(item => {
+        const img = fileUrl(item.imageUrl);
+        return `
+        <div class="seller-pill">
+          <div style="width:52px;height:52px;border-radius:12px;flex:none;${img ? `background-image:${attr(cssUrl(img))}; background-size:cover; background-position:center;` : 'background:var(--primary-tint); display:flex; align-items:center; justify-content:center; font-size:22px;'}">${img ? '' : '🧺'}</div>
+          <div class="grow"><b>${escapeHtml(item.name)} · ${qtyUnit(item.qty, item.unit)}</b><p>${peso(item.price)} × ${escapeHtml(String(item.qty))}</p></div>
+          <b style="font-size:13.5px;">${peso(item.price * item.qty)}</b>
+          <button type="button" class="icon-btn" style="width:30px;height:30px; margin-left:4px; font-size:12px;" data-remove-cart-idx="${item.idx}" aria-label="Remove ${attr(item.name)}">✕</button>
+        </div>`;
+      }).join('')}
+    `).join('');
+    const totals = cartTotals();
+    const fee = deliveryFee();
+    document.getElementById('cartSubtotal').textContent = peso(totals.subtotal);
+    document.getElementById('cartDeliveryFee').textContent = totals.deliveryFee === null ? '—' : peso(totals.deliveryFee);
+    document.getElementById('cartDeliveryNote').textContent = fee === null
+      ? "Delivery pricing couldn't be loaded. Please try again."
+      : cart.length > 1 ? `${peso(fee)} per item — each item is delivered as its own order.` : '';
+    document.getElementById('cartTotal').textContent = totals.total === null ? '—' : peso(totals.total);
+  }
+
+  async function showCart(){
+    clearFormError('cartError');
+    renderCart();
+    if(!META && await loadMeta() && activeScreenId === 'buyer-cart') renderCart();
+  }
+
+  document.getElementById('cartItemsWrap').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-remove-cart-idx]');
+    if(!btn) return;
+    cart.splice(Number(btn.dataset.removeCartIdx), 1);
+    updateCartBadges();
+    renderCart();
+  });
+
+  document.getElementById('proceedToCheckoutBtn').addEventListener('click', async () => {
+    clearFormError('cartError');
+    if(cart.length === 0){
+      showFormError('cartError', 'Your cart is empty.');
+      return;
+    }
+    if(deliveryFee() === null && !(await loadMeta())){
+      showFormError('cartError', NETWORK_ERROR);
+      return;
+    }
+    showScreen('buyer-checkout');
+  });
+
+  function renderCheckout(){
+    const totals = cartTotals();
+    const noteEl = document.getElementById('checkoutNote');
+    if(!noteEl.value && currentUser && currentUser.address) noteEl.value = currentUser.address;
+    document.getElementById('checkoutSummary').innerHTML = cart.length
+      ? cart.map(item => `<div class="summary-line"><span>${escapeHtml(item.name)} · ${qtyUnit(item.qty, item.unit)}</span><span>${peso(item.price * item.qty)}</span></div>`).join('')
+        + `<div class="summary-line"><span>Delivery fee${cart.length > 1 ? ` (${cart.length} orders)` : ''}</span><span>${totals.deliveryFee === null ? '—' : peso(totals.deliveryFee)}</span></div>`
+        + '<div class="divider" style="margin:8px 0 10px;"></div>'
+        + `<div class="summary-line total"><span>Order total</span><span>${totals.total === null ? '—' : peso(totals.total)}</span></div>`
+      : stateHtml({ icon:'🛍️', title:'Your cart is empty.', compact:true, action:{ label:'Browse marketplace', goto:'marketplace' } });
+    document.getElementById('confirmOrderBtn').disabled = cart.length === 0;
+  }
+
+  async function showCheckout(){
+    clearFormError('checkoutError');
+    renderCheckout();
+    if(!META && await loadMeta() && activeScreenId === 'buyer-checkout') renderCheckout();
+  }
+
+  let lastOrderId = null;
+
+  async function doConfirmOrder(){
+    clearFormError('checkoutError');
+    if(!currentUser || currentUser.role !== 'buyer'){
+      showFormError('checkoutError', 'Please log in with a buyer account to place an order.');
+      return;
+    }
+    if(cart.length === 0){
+      showFormError('checkoutError', 'Your cart is empty.');
+      return;
+    }
+    if(deliveryFee() === null && !(await loadMeta())){
+      showFormError('checkoutError', NETWORK_ERROR);
+      return;
+    }
+    const note = document.getElementById('checkoutNote').value.trim();
+    if(!note){
+      showFormError('checkoutError', 'Please add a delivery address so the rider can find you.');
+      document.getElementById('checkoutNote').focus();
+      return;
+    }
+    const btn = document.getElementById('confirmOrderBtn');
+    btn.disabled = true; btn.textContent = 'Placing order…';
+    try{
+      // One order is created per cart line, because each line may belong to a
+      // different seller.
+      const createdOrderIds = [];
+      const failures = [];
+      const stillInCart = [];
+
+      for(const item of cart){
+        // The key stays on the cart line until the order succeeds. If the
+        // connection drops after the server saved the order, pressing Confirm
+        // again returns that same order instead of creating a duplicate.
+        if(!item.checkoutKey) item.checkoutKey = requestKey();
+        try{
+          const data = await api('/orders', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ listingId: item.listingId, qty: item.qty, note, idempotencyKey: item.checkoutKey })
+          });
+          createdOrderIds.push(data.order.id);
+        } catch(err){
+          // Keep going instead of abandoning the whole checkout because one
+          // item sold out; only the failed lines stay in the cart, so pressing
+          // Confirm again cannot duplicate the orders that did go through.
+          failures.push(`${item.name}: ${err.message}`);
+          stillInCart.push(item);
+        }
+      }
+
+      cart = stillInCart;
+      updateCartBadges();
+      if(createdOrderIds.length === 0){
+        showFormError('checkoutError', failures.join(' · '));
+        return;
+      }
+      if(failures.length) toast(`Some items couldn't be ordered and are still in your cart. ${failures.join(' · ')}`);
+
+      lastOrderId = createdOrderIds[0];
+      // With several orders created, the single-order tracking screen would
+      // hide the rest, so send the buyer to the full order list instead.
+      showScreen('buyer-orders', { reset: true });
+      if(createdOrderIds.length === 1 && !failures.length) showScreen('buyer-tracking');
+    } finally {
+      btn.disabled = false; btn.textContent = 'Confirm Order →';
+    }
+  }
+  document.getElementById('confirmOrderBtn').addEventListener('click', doConfirmOrder);
+
+  // ===== Buyer order tracking (polls the order while the screen is open) =====
+  let trackingPollTimer = null;
+  let trackedOrder = null;
+
+  function stopTrackingPoll(){
+    if(trackingPollTimer){ clearInterval(trackingPollTimer); trackingPollTimer = null; }
+  }
+
+  function renderOrderTracking(order){
+    trackedOrder = order;
+    document.querySelectorAll('#trackingSteps .step').forEach(step => {
+      const statuses = (step.dataset.status || '').split(' ');
+      step.classList.toggle('done', statuses.includes(order.status));
+    });
+    document.getElementById('trackingIcon').textContent = STATUS_ICON[order.status] || '🧾';
+    document.getElementById('trackingStatusLabel').textContent = statusLabel(order.status);
+    document.getElementById('trackingSubtext').textContent =
+      `Order #${order.id} · ${order.productName} · ${order.qty}${order.unit}${order.sellerName ? ` from ${order.sellerName}` : ''}`;
+
+    const details = document.getElementById('trackingDetails');
+    details.hidden = false;
+    details.innerHTML =
+      `<div class="summary-line"><span>Subtotal</span><span>${peso(order.subtotal)}</span></div>`
+      + `<div class="summary-line"><span>Delivery fee</span><span>${peso(order.deliveryFee)}</span></div>`
+      + `<div class="summary-line total"><span>Total</span><span>${peso(order.total)}</span></div>`
+      + (order.note ? `<p class="order-note" style="margin-top:10px;">📍 ${escapeHtml(order.note)}</p>` : '');
+
+    const riderPill = document.getElementById('trackingRiderPill');
+    riderPill.hidden = !order.riderId;
+    if(order.riderId){
+      document.getElementById('trackingRiderName').textContent = order.riderName || '';
+      setAvatar(document.getElementById('trackingRiderAvatar'), order.riderName);
+      const chatRider = document.getElementById('trackingChatRiderBtn');
+      chatRider.dataset.chatUserId = order.riderId;
+      chatRider.dataset.chatUserName = order.riderName || '';
+    }
+    const chatSeller = document.getElementById('trackingChatSellerBtn');
+    chatSeller.hidden = !order.sellerId;
+    chatSeller.dataset.chatUserId = order.sellerId || '';
+    chatSeller.dataset.chatUserName = order.sellerName || '';
+    document.getElementById('trackingCancelBtn').hidden = !CANCELLABLE.includes(order.status);
+  }
+
+  function resetTrackingView(label, subtext){
+    trackedOrder = null;
+    document.querySelectorAll('#trackingSteps .step').forEach(step => step.classList.remove('done'));
+    document.getElementById('trackingIcon').textContent = '🧾';
+    document.getElementById('trackingStatusLabel').textContent = label;
+    document.getElementById('trackingSubtext').textContent = subtext;
+    document.getElementById('trackingDetails').hidden = true;
+    document.getElementById('trackingRiderPill').hidden = true;
+    document.getElementById('trackingChatSellerBtn').hidden = true;
+    document.getElementById('trackingCancelBtn').hidden = true;
+  }
+
+  async function loadOrderTracking(){
+    stopTrackingPoll();
+    clearFormError('trackingError');
+    if(!lastOrderId){
+      resetTrackingView('No order selected', 'Open an order from My Orders to track it.');
+      return;
+    }
+    if(!trackedOrder || trackedOrder.id !== lastOrderId) resetTrackingView('Loading your order…', '');
+    const orderId = lastOrderId;
+    const poll = async () => {
+      try{
+        const data = await api(`/orders/${encodeURIComponent(orderId)}`);
+        if(activeScreenId !== 'buyer-tracking' || orderId !== lastOrderId) return;
+        clearFormError('trackingError');
+        renderOrderTracking(data.order);
+        // Stop once the order can no longer change, so the browser is not
+        // left hitting the server every few seconds forever.
+        if(TERMINAL.includes(data.order.status)) stopTrackingPoll();
+      } catch(err){
+        showFormError('trackingError', err.message);
+        if(!err.network) stopTrackingPoll(); // keep retrying through brief network drops
+      }
+    };
+    await poll();
+    if(activeScreenId === 'buyer-tracking' && trackedOrder && !TERMINAL.includes(trackedOrder.status)){
+      trackingPollTimer = setInterval(poll, 4000);
+    }
+  }
+
+  async function cancelOrder(orderId){
+    if(!currentUser || !confirm('Cancel this order? The seller will be notified.')) return false;
+    try{
+      await api(`/orders/${encodeURIComponent(orderId)}/cancel`, { method: 'PATCH' });
+      toast('Order cancelled.');
+      return true;
+    } catch(err){
+      toast(err.message);
+      return false;
+    }
+  }
+
+  document.getElementById('trackingCancelBtn').addEventListener('click', async (e) => {
+    if(!trackedOrder) return;
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    await cancelOrder(trackedOrder.id);
+    btn.disabled = false;
+    loadOrderTracking();
+  });
+
+  // ===== Seller: order management =====
+  function orderCardForSeller(order){
+    const id = attr(order.id);
+    const chatBuyer = order.buyerId
+      ? `<button type="button" class="btn btn-secondary btn-sm" data-chat-user-id="${attr(order.buyerId)}" data-chat-user-name="${attr(order.buyerName)}">💬 Buyer</button>`
+      : '';
+    const actions = {
+      pending: `<button type="button" class="btn btn-outline btn-sm" data-order-action="decline" data-order-id="${id}">Decline</button>
+                <button type="button" class="btn btn-primary btn-sm" data-order-action="accept" data-order-id="${id}">Accept &amp; Prepare</button>`,
+      accepted: `<button type="button" class="btn btn-primary btn-sm" data-order-action="ready" data-order-id="${id}">Mark Ready for Pickup</button>`,
+      ready_for_pickup: '<span class="pill-tag">Waiting for a rider</span>',
+      out_for_delivery: `<span class="pill-tag">Out for delivery${order.riderName ? ' · ' + escapeHtml(order.riderName) : ''}</span>`
+    };
+    return `
+      <div class="order-popup">
+        <div class="head"><span class="order-id">#${escapeHtml(order.id)} · ${escapeHtml(formatDate(order.createdAt, true))}</span>${statusPill(order.status, String(order.status || '').replace(/_/g, ' '))}</div>
+        <div class="row-between" style="align-items:flex-start;"><b style="font-size:13.5px;">${escapeHtml(order.buyerName)} — ${qtyUnit(order.qty, order.unit)} ${escapeHtml(order.productName)}</b><b style="color:var(--primary-dark); white-space:nowrap;">${peso(order.subtotal ?? order.total)}</b></div>
+        ${order.note ? `<p class="order-note">📍 ${escapeHtml(order.note)}</p>` : ''}
+        <div class="divider"></div>
+        <div class="actions">${actions[order.status] || ''}${chatBuyer}</div>
+      </div>`;
+  }
+
+  async function loadSellerOrders(){
+    const wrap = document.getElementById('sellerOrdersWrap');
+    if(!currentUser || currentUser.role !== 'seller'){
+      wrap.innerHTML = signInHtml('your orders');
+      return;
+    }
+    wrap.innerHTML = loadingHtml('Loading orders…');
+    try{
+      const data = await api('/orders');
+      const orders = data.orders || [];
+      wrap.innerHTML = orders.length
+        ? orders.map(orderCardForSeller).join('')
+        : stateHtml({ icon:'📦', title:'No orders yet.', body:'New orders from buyers will appear here.' });
+    } catch(err){
+      wrap.innerHTML = errorHtml(err);
+    }
+  }
+
+  document.getElementById('sellerOrdersWrap').addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-order-action]');
+    if(!btn || !currentUser) return;
+    btn.disabled = true;
+    try{
+      await api(`/orders/${encodeURIComponent(btn.dataset.orderId)}/${encodeURIComponent(btn.dataset.orderAction)}`, { method: 'PATCH' });
+    } catch(err){
+      // The seller must see why nothing happened (e.g. a stale order).
+      toast(err.message);
+    } finally {
+      loadSellerOrders();
+    }
+  });
+  document.getElementById('refreshSellerOrdersBtn').addEventListener('click', loadSellerOrders);
+
+  // ===== Seller dashboard =====
+  // These numbers come from GET /api/orders/stats/seller/:id (goods revenue
+  // only, bucketed by local day on the server).
+  function renderBarChart(barsId, labelsId, valuesByDay, tone){
+    const bars = document.getElementById(barsId);
+    const labels = document.getElementById(labelsId);
+    const days = Object.keys(valuesByDay || {});
+    const values = days.map(k => Number(valuesByDay[k]) || 0);
+    const max = Math.max(1, ...values);
+    const [light, strong] = tone === 'secondary'
+      ? ['var(--secondary-light)', 'var(--secondary)']
+      : ['var(--primary-light)', 'var(--primary)'];
+    bars.innerHTML = days.map((key, i) => {
+      const val = values[i];
+      const pct = val > 0 ? Math.max(8, Math.round((val / max) * 100)) : 4;
+      return `<div style="background:${val > 0 ? strong : light}; height:${pct}%;" title="${attr(key)}: ${attr(peso(val))}"></div>`;
+    }).join('');
+    labels.innerHTML = days.map(key => {
+      const d = new Date(`${key}T00:00:00`);
+      return `<span>${escapeHtml(isNaN(d) ? '' : d.toLocaleDateString(undefined, { weekday:'short' }))}</span>`;
+    }).join('');
+    return values.reduce((a, b) => a + b, 0);
+  }
+  function clearChart(barsId, labelsId){
+    document.getElementById(barsId).innerHTML = '';
+    document.getElementById(labelsId).innerHTML = '';
+  }
+
+  async function loadSellerDashboard(){
+    const revenueEl = document.getElementById('sellerRevenueVal');
+    const ordersEl = document.getElementById('sellerOrdersVal');
+    const pendingEl = document.getElementById('sellerPendingVal');
+    const bestSellersWrap = document.getElementById('sellerBestSellersWrap');
+    const caption = document.getElementById('sellerChartCaption');
+
+    document.getElementById('sellerGreeting').textContent = greeting();
+    document.getElementById('sellerDashName').textContent = currentUser ? currentUser.name : '';
+    refreshNotificationBadge();
+    loadSellerBuyRequests();
+
+    if(!currentUser || currentUser.role !== 'seller') return;
+
+    [revenueEl, ordersEl, pendingEl].forEach(el => { el.textContent = '—'; });
+    caption.textContent = '';
+    bestSellersWrap.innerHTML = loadingHtml('Loading…', true);
+    try{
+      const stats = await api(`/orders/stats/seller/${encodeURIComponent(currentUser.id)}`);
+      revenueEl.textContent = peso(stats.revenue);
+      ordersEl.textContent = String(stats.totalOrders);
+      pendingEl.textContent = String(stats.pendingOrders ?? 0);
+      const week = renderBarChart('sellerChartBars', 'sellerChartLabels', stats.daily, 'primary');
+      caption.textContent = week > 0 ? `${peso(week)} in delivered sales this week.` : 'No delivered sales in the last 7 days.';
+      bestSellersWrap.innerHTML = (stats.bestSellers || []).length
+        ? stats.bestSellers.map(p => `
+          <div class="seller-pill">
+            <div class="ic" aria-hidden="true">🧺</div>
+            <div class="grow"><b>${escapeHtml(p.name)}</b><p>${qtyUnit(p.qty, p.unit)} sold</p></div>
+            <b style="font-size:13px; color:var(--primary-dark);">${peso(p.revenue)}</b>
+          </div>`).join('')
+        : stateHtml({ icon:'📈', title:'No sales yet.', body:'Your best sellers appear here once orders are delivered.', compact:true });
+    } catch(err){
+      clearChart('sellerChartBars', 'sellerChartLabels');
+      caption.textContent = "Sales data couldn't be loaded.";
+      bestSellersWrap.innerHTML = errorHtml(err, true);
+    }
+  }
+
+  // ===== Buy Requests: buyer posts, buyer views own, seller browses all =====
+  function buyRequestMeta(reqItem){
+    const metaParts = [];
+    if(reqItem.qty) metaParts.push(reqItem.qty);
+    if(reqItem.budget) metaParts.push(`Budget: ${reqItem.budget}`);
+    if(reqItem.location) metaParts.push(reqItem.location);
+    if(reqItem.deadline) metaParts.push(`Needed by ${reqItem.deadline}`);
+    return metaParts.join(' · ');
+  }
+
+  function buyRequestCardForSeller(reqItem){
+    return `
+      <div class="order-popup">
+        <div class="head">
+          <span class="order-id">${escapeHtml(reqItem.buyerName || '')}${reqItem.createdAt ? ` · ${escapeHtml(formatDate(reqItem.createdAt))}` : ''}</span>
+          ${statusPill('open', 'Open')}
+        </div>
+        <b style="font-size:14.5px;">${escapeHtml(reqItem.product)}</b>
+        ${buyRequestMeta(reqItem) ? `<p class="order-note">${escapeHtml(buyRequestMeta(reqItem))}</p>` : ''}
+        <div class="divider"></div>
+        <div class="actions">
+          <button type="button" class="btn btn-secondary btn-sm" data-chat-user-id="${attr(reqItem.buyerId)}" data-chat-user-name="${attr(reqItem.buyerName)}">💬 Message buyer</button>
+        </div>
+      </div>`;
+  }
+
+  async function loadSellerBuyRequests(){
+    const wrap = document.getElementById('sellerBuyRequestsWrap');
+    const preview = document.getElementById('sellerDashBuyRequestsPreview');
+    wrap.innerHTML = loadingHtml('Loading buy requests…');
+    preview.innerHTML = loadingHtml('Loading buy requests…', true);
+    try{
+      const data = await api('/buy-requests');
+      const requests = data.requests || [];
+      wrap.innerHTML = requests.length
+        ? requests.map(buyRequestCardForSeller).join('')
+        : stateHtml({ icon:'📢', title:'No open buy requests right now.', body:'When buyers post what they need, it shows up here.' });
+      preview.innerHTML = requests.length
+        ? requests.slice(0, 2).map(r => `
+          <div class="seller-pill" role="button" tabindex="0" data-goto="seller-buy-requests" style="cursor:pointer;">
+            <div class="ic" style="background:var(--accent-light);" aria-hidden="true">📦</div>
+            <div class="grow"><b>${escapeHtml(r.product)}</b><p class="truncate">${escapeHtml([r.buyerName, r.qty].filter(Boolean).join(' · '))}</p></div>
+          </div>`).join('')
+        : stateHtml({ title:'No open buy requests right now.', compact:true });
+    } catch(err){
+      wrap.innerHTML = errorHtml(err);
+      preview.innerHTML = errorHtml(err, true);
+    }
+  }
+  document.getElementById('refreshSellerBuyRequestsBtn').addEventListener('click', loadSellerBuyRequests);
+
+  function myBuyRequestCard(reqItem){
+    const open = reqItem.status !== 'closed';
+    return `
+      <div class="seller-pill">
+        <div class="ic" aria-hidden="true">📦</div>
+        <div class="grow"><b>${escapeHtml(reqItem.product)}</b><p>${escapeHtml(buyRequestMeta(reqItem) || 'No extra details')}</p></div>
+        ${statusPill(open ? 'open' : 'closed', open ? 'Open' : 'Closed')}
+        ${open ? `<button type="button" class="btn btn-outline btn-sm" data-close-request-id="${attr(reqItem.id)}">Close</button>` : ''}
+      </div>`;
+  }
+
+  async function loadMyBuyRequests(){
+    const wrap = document.getElementById('myBuyRequestsWrap');
+    if(!currentUser || currentUser.role !== 'buyer'){
+      wrap.innerHTML = signInHtml('your requests');
+      return;
+    }
+    wrap.innerHTML = loadingHtml('Loading your requests…', true);
+    try{
+      const data = await api('/buy-requests');
+      const requests = data.requests || [];
+      wrap.innerHTML = requests.length
+        ? requests.map(myBuyRequestCard).join('')
+        : stateHtml({ title:"You haven't posted a buy request yet.", compact:true });
+    } catch(err){
+      wrap.innerHTML = errorHtml(err, true);
+    }
+  }
+  document.getElementById('refreshMyRequestsBtn').addEventListener('click', loadMyBuyRequests);
+  document.getElementById('myBuyRequestsWrap').addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-close-request-id]');
+    if(!btn || !currentUser) return;
+    btn.disabled = true;
+    try{
+      await api(`/buy-requests/${encodeURIComponent(btn.dataset.closeRequestId)}/close`, { method: 'PATCH' });
+    } catch(err){
+      toast(err.message);
+    } finally {
+      loadMyBuyRequests();
+    }
+  });
+
+  async function doPostBuyRequest(){
+    clearFormError('buyRequestError');
+    if(!currentUser || currentUser.role !== 'buyer'){
+      showFormError('buyRequestError', 'Please log in with a buyer account to post a request.');
+      return;
+    }
+    const product = document.getElementById('reqProduct').value.trim();
+    if(!product){
+      showFormError('buyRequestError', 'Please tell sellers what product you need.');
+      return;
+    }
+    const btn = document.getElementById('postRequestBtn');
+    btn.disabled = true; btn.textContent = 'Posting…';
+    try{
+      await api('/buy-requests', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          product,
+          qty: document.getElementById('reqQty').value.trim(),
+          budget: document.getElementById('reqBudget').value.trim(),
+          location: document.getElementById('reqLocation').value.trim(),
+          deadline: document.getElementById('reqDeadline').value.trim()
+        })
+      });
+      ['reqProduct','reqQty','reqBudget','reqLocation','reqDeadline'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      toast('Request posted. Sellers can now see it.');
+      loadMyBuyRequests();
+    } catch(err){
+      showFormError('buyRequestError', err.message);
+    } finally {
+      btn.disabled = false; btn.textContent = 'Post Request →';
+    }
+  }
+  document.getElementById('postRequestBtn').addEventListener('click', doPostBuyRequest);
+
+  // ===== Rider: available deliveries, grab, deliver =====
+  let activeRiderOrderId = null;
+
+  async function loadRiderHome(){
+    const wrap = document.getElementById('riderAvailableWrap');
+    const banner = document.getElementById('riderActiveBanner');
+    document.getElementById('riderGreeting').textContent = currentUser ? `${greeting().replace(' 👋', '')}, ${firstName(currentUser.name)}` : '';
+    refreshNotificationBadge();
+    if(!currentUser || currentUser.role !== 'rider'){
+      wrap.innerHTML = signInHtml('available deliveries');
+      banner.hidden = true;
+      return;
+    }
+    wrap.innerHTML = loadingHtml('Loading available deliveries…');
+    // Reminder banner for deliveries already in progress (survives reloads).
+    api('/orders?status=out_for_delivery').then(data => {
+      const n = (data.orders || []).length;
+      banner.hidden = n === 0;
+      document.getElementById('riderActiveBannerTitle').textContent =
+        n > 1 ? `You have ${n} active deliveries` : 'You have an active delivery';
+    }).catch(() => { banner.hidden = true; });
+    try{
+      const data = await api('/orders/available');
+      const orders = data.orders || [];
+      const fallbackFee = META && Number.isFinite(Number(META.riderFee)) ? Number(META.riderFee) : null;
+      wrap.innerHTML = orders.length
+        ? orders.map(order => {
+          const earn = Number.isFinite(Number(order.riderFee)) ? Number(order.riderFee) : fallbackFee;
+          return `
+          <div class="order-popup">
+            <div class="head"><span class="order-id">#${escapeHtml(order.id)}</span>${statusPill('ready_for_pickup', 'Ready for pickup')}</div>
+            <div class="row-between" style="align-items:flex-start;">
+              <div class="grow"><b style="font-size:14px;">${escapeHtml(order.sellerName)} → ${escapeHtml(order.buyerName)}</b><p class="order-note" style="margin-top:3px;">${qtyUnit(order.qty, order.unit)} ${escapeHtml(order.productName)} · order total ${peso(order.total)}</p></div>
+              ${earn !== null ? `<div style="text-align:right; flex:none;"><span class="earn-tag">${peso(earn)}</span><p class="xs muted">you earn</p></div>` : ''}
+            </div>
+            ${order.note ? `<p class="order-note">📍 ${escapeHtml(order.note)}</p>` : ''}
+            <div class="divider"></div>
+            <button type="button" class="btn btn-primary btn-block" data-grab-order-id="${attr(order.id)}">Accept Delivery</button>
+          </div>`;
+        }).join('')
+        : stateHtml({ icon:'🛵', title:'No deliveries available right now.', body:'Orders appear here as soon as a seller marks them ready.', retry:true });
+    } catch(err){
+      wrap.innerHTML = errorHtml(err);
+    }
+  }
+  document.getElementById('refreshRiderAvailableBtn').addEventListener('click', loadRiderHome);
+
+  document.getElementById('riderAvailableWrap').addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-grab-order-id]');
+    if(!btn || !currentUser) return;
+    const orderId = btn.dataset.grabOrderId;
+    btn.disabled = true; btn.textContent = 'Accepting…';
+    try{
+      await api(`/orders/${encodeURIComponent(orderId)}/grab`, { method: 'PATCH' });
+      activeRiderOrderId = orderId;
+      resetProofPicker();
+      showScreen('rider-nav');
+    } catch(err){
+      // Most often "another rider already grabbed this order" -- worth telling
+      // the rider, rather than silently refreshing the list.
+      toast(err.message);
+      loadRiderHome();
+    }
+  });
+
+  async function loadRiderNav(){
+    clearFormError('riderNavError');
+    const activePanel = document.getElementById('riderNavActive');
+    const emptyPanel = document.getElementById('riderNavEmpty');
+    if(!currentUser || currentUser.role !== 'rider'){
+      activePanel.hidden = true; emptyPanel.hidden = false;
+      emptyPanel.innerHTML = signInHtml('your deliveries');
+      return;
+    }
+    // Keep an already-rendered delivery visible while it refreshes.
+    if(activePanel.hidden || !activeRiderOrderId){
+      activePanel.hidden = true; emptyPanel.hidden = false;
+      emptyPanel.innerHTML = loadingHtml('Loading your delivery…');
+    }
+    let orders;
+    try{
+      // Ask the server which deliveries this rider has in progress, instead of
+      // relying only on memory -- the active delivery used to vanish on reload.
+      const data = await api('/orders?status=out_for_delivery');
+      orders = data.orders || [];
+    } catch(err){
+      activePanel.hidden = true; emptyPanel.hidden = false;
+      emptyPanel.innerHTML = errorHtml(err);
+      return;
+    }
+    const order = orders.find(o => o.id === activeRiderOrderId) || orders[0] || null;
+    if(!order){
+      activeRiderOrderId = null;
+      activePanel.hidden = true; emptyPanel.hidden = false;
+      emptyPanel.innerHTML = stateHtml({ icon:'🛵', title:'No active delivery.', body:'Accept a delivery from Home to get started.', action:{ label:'Find deliveries', goto:'rider-home' } });
+      return;
+    }
+    if(order.id !== activeRiderOrderId) resetProofPicker();
+    activeRiderOrderId = order.id;
+    emptyPanel.hidden = true; activePanel.hidden = false;
+
+    document.getElementById('riderNavTitle').textContent = `${order.sellerName} → ${order.buyerName}`;
+    document.getElementById('riderNavSubtext').textContent = `Order #${order.id} · ${order.qty}${order.unit} ${order.productName}`;
+    document.getElementById('riderNavTotal').textContent = peso(order.total);
+    const noteEl = document.getElementById('riderNavNote');
+    noteEl.hidden = !order.note;
+    noteEl.textContent = order.note ? `📍 ${order.note}` : '';
+    const more = document.getElementById('riderNavMore');
+    more.hidden = orders.length < 2;
+    more.textContent = orders.length > 1 ? `You have ${orders.length - 1} more active ${orders.length === 2 ? 'delivery' : 'deliveries'} — see Deliveries.` : '';
+
+    const reached = ['ready_for_pickup', 'out_for_delivery', 'delivered'];
+    const riderStages = ['ready_for_pickup', 'out_for_delivery', 'out_for_delivery', 'delivered'];
+    document.querySelectorAll('#riderNavSteps .step').forEach((step, i) => {
+      step.classList.toggle('done', reached.indexOf(order.status) >= reached.indexOf(riderStages[i]));
+    });
+    const chatBuyer = document.getElementById('riderChatBuyerBtn');
+    chatBuyer.dataset.chatUserId = order.buyerId || '';
+    chatBuyer.dataset.chatUserName = order.buyerName || '';
+    const chatSeller = document.getElementById('riderChatSellerBtn');
+    chatSeller.dataset.chatUserId = order.sellerId || '';
+    chatSeller.dataset.chatUserName = order.sellerName || '';
+  }
+
+  // Proof-of-delivery photo picker.
+  let proofImageFile = null;
+  const proofUploadBox = document.getElementById('proofUploadBox');
+  const proofImageInput = document.getElementById('proofImageInput');
+  proofUploadBox.addEventListener('click', () => proofImageInput.click());
+  proofImageInput.addEventListener('change', (e) => {
+    proofImageFile = e.target.files[0] || null;
+    document.getElementById('proofImageFileName').textContent =
+      proofImageFile ? proofImageFile.name : 'Attach proof-of-delivery photo (optional)';
+  });
+  function resetProofPicker(){
+    proofImageFile = null;
+    proofImageInput.value = '';
+    document.getElementById('proofImageFileName').textContent = 'Attach proof-of-delivery photo (optional)';
+  }
+
+  async function doMarkDelivered(){
+    clearFormError('riderNavError');
+    if(!activeRiderOrderId || !currentUser){
+      showFormError('riderNavError', 'No active delivery to mark as delivered.');
+      return;
+    }
+    const btn = document.getElementById('markDeliveredBtn');
+    btn.disabled = true; btn.textContent = 'Marking delivered…';
+    try{
+      const proof = proofImageFile ? await prepareImageForUpload(proofImageFile) : null;
+      const tooLarge = photoTooLarge(proof);
+      if(tooLarge){ showFormError('riderNavError', tooLarge); return; }
+      const fd = new FormData();
+      if(proof) fd.append('proof', proof);
+      await api(`/orders/${encodeURIComponent(activeRiderOrderId)}/deliver`, { method: 'PATCH', body: fd, timeout: 90000 });
+      activeRiderOrderId = null;
+      resetProofPicker();
+      toast('Delivery completed. Nice work!');
+      showScreen('rider-deliveries');
+    } catch(err){
+      showFormError('riderNavError', err.message);
+    } finally {
+      btn.disabled = false; btn.textContent = 'Mark as Delivered ✓';
+    }
+  }
+  document.getElementById('markDeliveredBtn').addEventListener('click', doMarkDelivered);
+
+  async function loadRiderDeliveries(){
+    const wrap = document.getElementById('riderDeliveriesWrap');
+    if(!currentUser || currentUser.role !== 'rider'){
+      wrap.innerHTML = signInHtml('your deliveries');
+      return;
+    }
+    wrap.innerHTML = loadingHtml('Loading deliveries…');
+    try{
+      const data = await api('/orders');
+      const orders = data.orders || [];
+      wrap.innerHTML = orders.length
+        ? orders.map(order => {
+          const active = order.status === 'out_for_delivery';
+          return `
+          <div class="seller-pill" ${active ? `role="button" tabindex="0" data-open-delivery="${attr(order.id)}" style="cursor:pointer; border:1.5px solid var(--primary);"` : ''}>
+            <div class="ic" style="background:${order.status === 'delivered' ? 'var(--primary-light)' : 'var(--accent-light)'};" aria-hidden="true">${order.status === 'delivered' ? '✓' : '⏱'}</div>
+            <div class="grow"><b>#${escapeHtml(order.id)} · ${escapeHtml(order.productName)}</b><p>${qtyUnit(order.qty, order.unit)} · ${escapeHtml(order.buyerName)} · ${escapeHtml(statusLabel(order.status))}</p></div>
+            <b style="color:var(--primary-dark); font-size:13px;">${peso(order.total)}</b>
+          </div>`;
+        }).join('')
+        : stateHtml({ icon:'📦', title:'No deliveries yet.', body:'Deliveries you accept will be listed here.', action:{ label:'Find deliveries', goto:'rider-home' } });
+    } catch(err){
+      wrap.innerHTML = errorHtml(err);
+    }
+  }
+  document.getElementById('refreshRiderDeliveriesBtn').addEventListener('click', loadRiderDeliveries);
+  document.getElementById('riderDeliveriesWrap').addEventListener('click', (e) => {
+    const item = e.target.closest('[data-open-delivery]');
+    if(!item) return;
+    activeRiderOrderId = item.dataset.openDelivery;
+    showScreen('rider-nav');
+  });
+
+  // ===== Rider dashboard and wallet =====
+  // Earnings come from GET /api/orders/stats/rider/:id. Each order carries its
+  // own riderFee, set when the order was created.
+  async function loadRiderDashboard(){
+    const tripsEl = document.getElementById('riderTripsVal');
+    const inProgressEl = document.getElementById('riderInProgressVal');
+    const earningsTag = document.getElementById('riderWeeklyEarningsTag');
+    const completedWrap = document.getElementById('riderCompletedWrap');
+    const caption = document.getElementById('riderChartCaption');
+
+    if(!currentUser || currentUser.role !== 'rider'){
+      completedWrap.innerHTML = signInHtml('your earnings');
+      return;
+    }
+    [tripsEl, inProgressEl, earningsTag].forEach(el => { el.textContent = '—'; });
+    caption.textContent = '';
+    completedWrap.innerHTML = loadingHtml('Loading…', true);
+    try{
+      const stats = await api(`/orders/stats/rider/${encodeURIComponent(currentUser.id)}`);
+      tripsEl.textContent = String(stats.completedTrips);
+      inProgressEl.textContent = String(stats.inProgress);
+      const weekly = renderBarChart('riderChartBars', 'riderChartLabels', stats.daily, 'secondary');
+      earningsTag.textContent = peso(weekly);
+      caption.textContent = weekly > 0 ? `${peso(weekly)} earned in the last 7 days.` : 'No completed deliveries in the last 7 days.';
+      completedWrap.innerHTML = (stats.recent || []).length
+        ? stats.recent.slice(0, 5).map(t => `
+          <div class="seller-pill">
+            <div class="ic" aria-hidden="true">✓</div>
+            <div class="grow"><b>#${escapeHtml(t.id)} · ${escapeHtml(t.productName)}</b><p>${escapeHtml(t.buyerName || '')} · ${qtyUnit(t.qty, t.unit)}</p></div>
+            <b style="color:var(--primary-dark); font-size:13px;">+${peso(t.amount)}</b>
+          </div>`).join('')
+        : stateHtml({ icon:'🛵', title:'No completed deliveries yet.', compact:true });
+    } catch(err){
+      clearChart('riderChartBars', 'riderChartLabels');
+      caption.textContent = "Earnings data couldn't be loaded.";
+      completedWrap.innerHTML = errorHtml(err, true);
+    }
+  }
+
+  async function loadRiderWallet(){
+    const balanceEl = document.getElementById('riderWalletBalance');
+    const subEl = document.getElementById('riderWalletSub');
+    const txWrap = document.getElementById('riderWalletTransactionsWrap');
+
+    if(!currentUser || currentUser.role !== 'rider'){
+      txWrap.innerHTML = signInHtml('your wallet');
+      return;
+    }
+    balanceEl.textContent = '—';
+    subEl.textContent = '';
+    txWrap.innerHTML = loadingHtml('Loading…', true);
+    try{
+      const stats = await api(`/orders/stats/rider/${encodeURIComponent(currentUser.id)}`);
+      balanceEl.textContent = peso(stats.earnings);
+      subEl.textContent = `From ${stats.completedTrips} completed ${stats.completedTrips === 1 ? 'delivery' : 'deliveries'}`;
+      txWrap.innerHTML = (stats.recent || []).length
+        ? stats.recent.slice(0, 6).map(t => `
+          <div class="seller-pill">
+            <div class="grow"><b>Delivery #${escapeHtml(t.id)}</b><p>${escapeHtml(formatDate(t.at, true))}</p></div>
+            <b style="color:var(--primary-dark); font-size:13px;">+${peso(t.amount)}</b>
+          </div>`).join('')
+        : stateHtml({ icon:'👛', title:'No earnings yet.', body:'Completed deliveries will show up here.', compact:true });
+    } catch(err){
+      txWrap.innerHTML = errorHtml(err, true);
+    }
+  }
+
+  // ===== Buyer: full order list =====
+  function myOrderCard(order){
+    const canCancel = CANCELLABLE.includes(order.status);
+    return `
+      <div class="order-popup">
+        <div class="head">
+          <span class="order-id">#${escapeHtml(order.id)} · ${escapeHtml(formatDate(order.createdAt))}</span>
+          ${statusPill(order.status, String(order.status || '').replace(/_/g, ' '))}
+        </div>
+        <div class="row-between" style="align-items:flex-start;">
+          <div class="grow">
+            <b style="font-size:13.5px;">${escapeHtml(order.productName)} · ${qtyUnit(order.qty, order.unit)}</b>
+            <p class="order-note" style="margin-top:3px;">${escapeHtml(order.sellerName)} · ${escapeHtml(statusLabel(order.status))}</p>
+          </div>
+          <div style="text-align:right; flex:none;">
+            <b style="color:var(--primary-dark); font-size:13.5px;">${peso(order.total)}</b>
+            <p class="xs muted">incl. ${peso(order.deliveryFee ?? 0)} delivery</p>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div class="actions">
+          <button type="button" class="btn btn-secondary btn-sm" data-track-order-id="${attr(order.id)}">Track</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-chat-user-id="${attr(order.sellerId)}" data-chat-user-name="${attr(order.sellerName)}">💬 Seller</button>
+          ${canCancel ? `<button type="button" class="btn btn-danger-outline btn-sm" data-cancel-order-id="${attr(order.id)}">Cancel</button>` : ''}
+        </div>
+      </div>`;
+  }
+
+  async function loadMyOrders(){
+    const wrap = document.getElementById('myOrdersWrap');
+    if(!currentUser || currentUser.role !== 'buyer'){
+      wrap.innerHTML = signInHtml('your orders');
+      return;
+    }
+    wrap.innerHTML = loadingHtml('Loading your orders…');
+    try{
+      const data = await api('/orders');
+      const orders = data.orders || [];
+      wrap.innerHTML = orders.length
+        ? orders.map(myOrderCard).join('')
+        : stateHtml({ icon:'🧾', title:'No orders yet.', body:'Your orders will appear here after checkout.', action:{ label:'Browse marketplace', goto:'marketplace' } });
+    } catch(err){
+      wrap.innerHTML = errorHtml(err);
+    }
+  }
+
+  document.getElementById('myOrdersWrap').addEventListener('click', async (e) => {
+    const trackBtn = e.target.closest('[data-track-order-id]');
+    if(trackBtn){
+      lastOrderId = trackBtn.dataset.trackOrderId;
+      showScreen('buyer-tracking');
+      return;
+    }
+    const cancelBtn = e.target.closest('[data-cancel-order-id]');
+    if(!cancelBtn) return;
+    cancelBtn.disabled = true;
+    await cancelOrder(cancelBtn.dataset.cancelOrderId);
+    loadMyOrders();
+  });
+  document.getElementById('refreshMyOrdersBtn').addEventListener('click', loadMyOrders);
+
+  // ===== Messages =====
+  let chatWith = null; // { id, name }
+  let chatPollTimer = null;
+  let chatSignature = '';
+
+  function stopChatPoll(){
+    if(chatPollTimer){ clearInterval(chatPollTimer); chatPollTimer = null; }
+  }
+
+  // Every "Chat" button in the app goes through here. Several of them used to
+  // open the thread screen without saying who the conversation was with.
+  function openChatWith(userId, userName){
+    if(!userId) return;
+    if(!currentUser){
+      toast('Log in to send messages.');
+      return;
+    }
+    if(String(userId) === String(currentUser.id)) return;
+    chatWith = { id: String(userId), name: userName || '' };
+    chatSignature = '';
+    showScreen('chat-thread');
+  }
+
+  async function loadThreads(){
+    const wrap = document.getElementById('threadsWrap');
+    if(!currentUser){
+      wrap.innerHTML = signInHtml('your messages');
+      return;
+    }
+    wrap.innerHTML = loadingHtml('Loading conversations…');
+    try{
+      const data = await api('/messages/threads');
+      const threads = data.threads || [];
+      wrap.innerHTML = threads.length
+        ? threads.map(t => `
+          <div class="msg-item" role="button" tabindex="0" data-chat-user-id="${attr(t.withUserId)}" data-chat-user-name="${attr(t.withName)}">
+            ${avatarHtml(t.withName)}
+            <div class="txt">
+              <div class="name-row">
+                <span class="name truncate">${escapeHtml(t.withName)}</span>
+                <span class="time">${escapeHtml(formatDate(t.lastAt))}</span>
+              </div>
+              <div class="preview">${t.unread ? `<span class="unread">${escapeHtml(String(t.unread))} new · </span>` : ''}${escapeHtml(t.lastMessage)}</div>
+            </div>
+          </div>`).join('')
+        : stateHtml({ icon:'💬', title:'No conversations yet.', body:'Start a conversation from an order or listing.' });
+    } catch(err){
+      wrap.innerHTML = errorHtml(err);
+    }
+  }
+  document.getElementById('refreshThreadsBtn').addEventListener('click', loadThreads);
+
+  function renderMessages(messages){
+    const wrap = document.getElementById('chatMessagesWrap');
+    const sig = messages.length ? `${messages.length}:${messages[messages.length - 1].id}` : '0';
+    if(sig === chatSignature) return;
+    // Jump to the newest message on first load; on later refreshes only if
+    // the user has not scrolled up to read older messages.
+    const firstRender = chatSignature === '';
+    const nearBottom = wrap.scrollHeight - wrap.scrollTop - wrap.clientHeight < 80;
+    chatSignature = sig;
+    wrap.innerHTML = messages.length
+      ? messages.map(m => `<div class="bubble ${m.fromUserId === currentUser.id ? 'out' : 'in'}">${escapeHtml(m.text)}</div>`).join('')
+      : stateHtml({ icon:'👋', title:'No messages yet — say hello.' });
+    if(firstRender || nearBottom) wrap.scrollTop = wrap.scrollHeight;
+  }
+
+  async function loadChatThread(){
+    const wrap = document.getElementById('chatMessagesWrap');
+    const nameEl = document.getElementById('chatWithName');
+    clearFormError('chatError');
+    stopChatPoll();
+
+    if(!currentUser || !chatWith){
+      nameEl.textContent = 'Messages';
+      setAvatar(document.getElementById('chatAvatar'), '');
+      wrap.innerHTML = stateHtml({ icon:'💬', title:'No conversation open.', body:'Open a conversation from Messages or an order.' });
+      document.getElementById('chatForm').hidden = true;
+      return;
+    }
+    document.getElementById('chatForm').hidden = false;
+    nameEl.textContent = chatWith.name || 'Conversation';
+    setAvatar(document.getElementById('chatAvatar'), chatWith.name);
+    if(!chatSignature) wrap.innerHTML = loadingHtml('Loading messages…');
+
+    const withId = chatWith.id;
+    const fetchMessages = async () => {
+      const data = await api(`/messages?withUserId=${encodeURIComponent(withId)}`);
+      if(activeScreenId !== 'chat-thread' || !chatWith || chatWith.id !== withId) return;
+      renderMessages(data.messages || []);
+    };
+    try{
+      await fetchMessages();
+      refreshNotificationBadge();
+    } catch(err){
+      if(!chatSignature) wrap.innerHTML = errorHtml(err);
+      else showFormError('chatError', err.message);
+    }
+    // Light polling so replies show up without leaving the screen.
+    if(activeScreenId === 'chat-thread' && chatWith && chatWith.id === withId){
+      chatPollTimer = setInterval(() => { fetchMessages().catch(() => {}); }, 5000);
+    }
+  }
+
+  async function sendChatMessage(){
+    const input = document.getElementById('chatInput');
+    const text = input.value.trim();
+    clearFormError('chatError');
+    if(!currentUser){ return showFormError('chatError', 'Log in to send a message.'); }
+    if(!chatWith){ return showFormError('chatError', 'Open a conversation first.'); }
+    if(!text) return;
+
+    const btn = document.getElementById('chatSendBtn');
+    btn.disabled = true;
+    input.value = '';
+    try{
+      await api('/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ toUserId: chatWith.id, text })
+      });
+      const data = await api(`/messages?withUserId=${encodeURIComponent(chatWith.id)}`);
+      renderMessages(data.messages || []);
+    } catch(err){
+      input.value = text; // put the text back so it is not lost
+      showFormError('chatError', err.message);
+    } finally {
+      btn.disabled = false;
+      input.focus();
+    }
+  }
+  document.getElementById('chatForm').addEventListener('submit', (e) => { e.preventDefault(); sendChatMessage(); });
+
+  // ===== Notifications =====
+  function notificationTarget(item){
+    if(!item.orderId) return item.title && item.title.startsWith('New message') ? 'chat-list' : '';
+    return { buyer:'buyer-orders', seller:'seller-orders', rider:'rider-deliveries' }[currentRole] || '';
+  }
+
+  async function loadNotifications(){
+    const wrap = document.getElementById('notificationsWrap');
+    const markBtn = document.getElementById('markAllReadBtn');
+    if(!currentUser){
+      markBtn.hidden = true;
+      wrap.innerHTML = signInHtml('your notifications');
+      return;
+    }
+    markBtn.hidden = false;
+    wrap.innerHTML = loadingHtml('Loading…');
+    try{
+      const data = await api('/notifications');
+      const items = data.notifications || [];
+      markBtn.hidden = !(data.unreadCount > 0);
+      wrap.innerHTML = items.length
+        ? items.map(item => {
+          const target = notificationTarget(item);
+          const clickable = target
+            ? `role="button" tabindex="0" style="cursor:pointer;" data-notif-goto="${attr(target)}" data-notif-id="${attr(item.id)}" data-notif-order-id="${attr(item.orderId || '')}"`
+            : '';
+          return `
+          <div ${clickable} class="notif-item ${item.read ? '' : 'notif-unread'}">
+            <div class="ic" aria-hidden="true">${escapeHtml(item.icon || '🔔')}</div>
+            <div class="grow">
+              <b>${escapeHtml(item.title)}</b>
+              <p>${escapeHtml(item.body)}</p>
+              <p class="when">${escapeHtml(formatDate(item.createdAt, true))}</p>
+            </div>
+          </div>`;
+        }).join('')
+        : stateHtml({ icon:'🔔', title:"You're all caught up." });
+    } catch(err){
+      wrap.innerHTML = errorHtml(err);
+    }
+  }
+
+  document.getElementById('notificationsWrap').addEventListener('click', (e) => {
+    const item = e.target.closest('[data-notif-goto]');
+    if(!item) return;
+    api(`/notifications/${encodeURIComponent(item.dataset.notifId)}/read`, { method: 'PATCH' })
+      .then(refreshNotificationBadge).catch(() => {});
+    if(currentRole === 'buyer' && item.dataset.notifOrderId){
+      lastOrderId = item.dataset.notifOrderId;
+      showScreen('buyer-tracking');
+    } else {
+      showScreen(item.dataset.notifGoto);
+    }
+  });
+
+  document.getElementById('markAllReadBtn').addEventListener('click', async () => {
+    if(!currentUser) return;
+    try{
+      await api('/notifications/read-all', { method: 'PATCH' });
+    } catch(err){
+      toast(err.message);
+    }
+    loadNotifications();
+    refreshNotificationBadge();
+  });
+
+  // Puts a dot on every 🔔 button when there is something unread.
+  async function refreshNotificationBadge(){
+    if(!currentUser) return;
+    const userId = currentUser.id;
+    try{
+      const data = await api('/notifications?unreadOnly=1');
+      if(!currentUser || currentUser.id !== userId) return;
+      document.querySelectorAll('[data-notif-bell]').forEach(btn => {
+        btn.classList.toggle('has-dot', data.unreadCount > 0);
+        btn.setAttribute('aria-label', data.unreadCount > 0 ? `Notifications (${data.unreadCount} unread)` : 'Notifications');
+      });
+    } catch(err){ /* badge is cosmetic; never block the UI on it */ }
+  }
+
+  // ===== Profile =====
+  const PROFILE_MENU = {
+    buyer:  [['buyer-orders','🧾','My orders'], ['post-request','📢','My buy requests'], ['notifications','🔔','Notifications']],
+    seller: [['seller-buy-requests','📢','Buy requests from buyers'], ['sell-product','➕','New listing'], ['notifications','🔔','Notifications']],
+    rider:  [['rider-dash','📈','Earnings'], ['chat-list','💬','Messages'], ['notifications','🔔','Notifications']]
+  };
+
+  function renderProfile(){
+    const u = currentUser;
+    const avatar = document.getElementById('profileAvatar');
+    if(u){
+      setAvatar(avatar, u.name);
+      document.getElementById('profileName').textContent = u.name;
+      document.getElementById('profileRoleLabel').textContent = `${ROLE_LABEL[u.role] || ''} account`;
+      document.getElementById('profileContact').textContent = [u.email, u.phone, u.address].filter(Boolean).join(' · ');
+    } else {
+      avatar.textContent = '👤';
+      avatar.style.background = 'var(--primary-light)';
+      document.getElementById('profileName').textContent = 'Welcome to ProFarms';
+      document.getElementById('profileRoleLabel').textContent = 'Log in to order, message sellers, and track deliveries.';
+      document.getElementById('profileContact').textContent = '';
+    }
+    const items = u ? (PROFILE_MENU[u.role] || []) : [];
+    const menu = items.map(([target, icon, label]) =>
+      `<button type="button" class="profile-menu-item" data-goto="${target}"><span class="ic" aria-hidden="true">${icon}</span>${escapeHtml(label)}</button>`
+    );
+    if(u){
+      menu.push('<button type="button" class="profile-menu-item danger" data-action="logout"><span class="ic" aria-hidden="true">🚪</span>Log out</button>');
+    } else {
+      menu.push('<button type="button" class="profile-menu-item" data-goto="login"><span class="ic" aria-hidden="true">🔑</span>Log in</button>');
+      menu.push('<button type="button" class="profile-menu-item" data-goto="register"><span class="ic" aria-hidden="true">✨</span>Create an account</button>');
+    }
+    document.getElementById('profileMenu').innerHTML = menu.join('');
+  }
+  document.getElementById('profileMenu').addEventListener('click', (e) => {
+    if(e.target.closest('[data-action="logout"]')) logout();
+  });
+
+  // ===== Navigation =====
+  const screens = document.querySelectorAll('.screen');
+  let activeScreenId = 'splash';
+  let navStack = ['splash'];
+
+  // Which loader runs each time a screen is opened.
+  const onScreenShow = {
+    'buyer-home': loadBuyerHome,
+    'marketplace': loadMarketplace,
+    'buyer-cart': showCart,
+    'buyer-checkout': showCheckout,
+    'buyer-tracking': loadOrderTracking,
+    'buyer-orders': loadMyOrders,
+    'post-request': loadMyBuyRequests,
+    'chat-list': loadThreads,
+    'chat-thread': loadChatThread,
+    'notifications': loadNotifications,
+    'profile': renderProfile,
+    'seller-dash': loadSellerDashboard,
+    'seller-listings': loadSellerListings,
+    'sell-product': prepareListingForm,
+    'seller-orders': loadSellerOrders,
+    'seller-buy-requests': loadSellerBuyRequests,
+    'rider-home': loadRiderHome,
+    'rider-nav': loadRiderNav,
+    'rider-deliveries': loadRiderDeliveries,
+    'rider-dash': loadRiderDashboard,
+    'rider-wallet': loadRiderWallet
+  };
+
+  function stopPolls(){
+    stopTrackingPoll();
+    stopChatPoll();
+  }
+
+  // Screens with a nav bar (and the auth entry points) are "roots": opening
+  // one starts a fresh back-history, so Back never walks across sections.
+  function isRootScreen(el){
+    return el.id === 'splash' || el.id === 'login' || !!el.querySelector('[data-nav]');
+  }
+
+  function renderNav(screenEl, activeId){
+    const nav = screenEl.querySelector('[data-nav]');
+    if(!nav) return;
+    const items = NAV_BY_ROLE[currentRole] || NAV_BY_ROLE.buyer;
+    nav.innerHTML =
+      '<span class="nav-brand" aria-hidden="true"><span class="logo-mark"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 21C7 17 4 13.5 4 9.5C4 6.5 6.5 4 9.5 4C10.9 4 12 4.6 12 4.6C12 4.6 13.1 4 14.5 4C17.5 4 20 6.5 20 9.5C20 13.5 17 17 12 21Z" fill="white"/></svg></span>ProFarms</span>'
+      + items.map(([target, icon, label]) => {
+        const on = target === activeId;
+        return `<button type="button" data-goto="${target}" class="${on ? 'active' : ''}"${on ? ' aria-current="page"' : ''}><span class="nav-ic" aria-hidden="true">${icon}</span><span>${label}</span></button>`;
+      }).join('');
+  }
+
+  function showScreen(id, opts = {}){
+    let target = document.getElementById(id);
+    if(!target || !target.classList.contains('screen')){
+      console.warn('[nav] unknown screen:', id);
+      return;
+    }
+    // Screens belong to roles (see their class list). If something tries to
+    // open another role's screen, go to this role's home instead.
+    if(currentRole && !target.classList.contains(currentRole)){
+      console.warn(`[nav] "${id}" is not available to role "${currentRole}"`);
+      id = homeByRole[currentRole];
+      target = document.getElementById(id);
+    }
+    stopPolls();
+    screens.forEach(s => s.classList.toggle('active', s === target));
+
+    if(opts.reset || isRootScreen(target)) navStack = [id];
+    else if(navStack[navStack.length - 1] !== id) navStack.push(id);
+
+    activeScreenId = id;
+    target.scrollTop = 0;
+    renderNav(target, id);
+    const loader = onScreenShow[id];
+    if(loader) Promise.resolve().then(loader).catch(err => console.error(`[screen:${id}]`, err));
+  }
+
+  function goBack(fallback){
+    navStack.pop();
+    const prev = navStack[navStack.length - 1];
+    if(prev){
+      navStack.pop(); // showScreen pushes it back
+      showScreen(prev);
+      return;
+    }
+    const dest = fallback === '@home' ? (homeByRole[currentRole] || 'login') : (fallback || homeByRole[currentRole] || 'login');
+    showScreen(dest);
+  }
+
+  document.addEventListener('click', (e) => {
+    const back = e.target.closest('[data-back]');
+    if(back){ goBack(back.dataset.back); return; }
+    const category = e.target.closest('[data-category]');
+    if(category){ openMarketplace({ category: category.dataset.category, q: '' }); return; }
+    const chat = e.target.closest('[data-chat-user-id]');
+    if(chat){ openChatWith(chat.dataset.chatUserId, chat.dataset.chatUserName); return; }
+    const card = e.target.closest('[data-view-listing]');
+    if(card){ viewProduct(card.dataset.viewListing); return; }
+    const retry = e.target.closest('[data-retry]');
+    if(retry){
+      const loader = onScreenShow[activeScreenId];
+      if(loader) Promise.resolve().then(loader).catch(err => console.error(err));
+      return;
+    }
+    const el = e.target.closest('[data-goto]');
+    if(!el) return;
+    showScreen(el.dataset.goto);
+  });
+
+  // Clickable cards are divs with role="button"; make them keyboard-operable.
+  document.addEventListener('keydown', (e) => {
+    if((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role="button"]:not(button)')){
+      e.preventDefault();
+      e.target.click();
+    }
+  });
+
+  // ===== Startup =====
+  //   load metadata -> try to restore the saved session ->
+  //   valid: open that user's role home / otherwise: show onboarding.
+  // The splash (with a spinner) is already on screen from the HTML, so a
+  // returning user never sees the login screen flash before their home opens.
+  let splashSlowTimer = null;
+  function setSplashState(state){
+    const loading = state === 'loading';
+    document.getElementById('splashSpinner').hidden = !loading;
+    document.getElementById('splashActions').hidden = loading;
+    document.getElementById('splashNotice').hidden = state !== 'offline';
+    document.getElementById('splashRetryBtn').hidden = state !== 'offline';
+    // If the first contact takes long (weak signal, or a server waking up),
+    // say so instead of leaving a spinner with no explanation.
+    clearTimeout(splashSlowTimer);
+    document.getElementById('splashSlow').hidden = true;
+    if(loading) splashSlowTimer = setTimeout(() => { document.getElementById('splashSlow').hidden = false; }, 6000);
+  }
+
+  let startupRunning = false;
+  let startupState = 'loading';
+  async function startApp(){
+    if(startupRunning) return;
+    startupRunning = true;
+    try{
+      setSplashState('loading');
+      const metaOk = await loadMeta();
+      const session = await restoreSession();
+      if(session === 'restored'){ startupState = 'done'; clearTimeout(splashSlowTimer); return; }
+      startupState = metaOk && session !== 'unavailable' ? 'ready' : 'offline';
+      setSplashState(startupState);
+    } finally {
+      startupRunning = false;
+    }
+  }
+  document.getElementById('splashRetryBtn').addEventListener('click', startApp);
+
+  // ===== Network loss / recovery and returning to the app =====
+  // Screens that only display server data can safely be reloaded; forms are
+  // never reloaded, so nothing the user typed is lost.
+  const REFRESHABLE_SCREENS = new Set([
+    'buyer-home', 'marketplace', 'buyer-orders', 'buyer-tracking', 'chat-list', 'chat-thread', 'notifications',
+    'seller-dash', 'seller-listings', 'seller-orders', 'seller-buy-requests',
+    'rider-home', 'rider-nav', 'rider-deliveries', 'rider-wallet', 'rider-dash'
+  ]);
+  function refreshActiveScreen(){
+    if(activeScreenId === 'splash'){
+      if(startupState === 'offline') startApp();
+      return;
+    }
+    refreshNotificationBadge();
+    if(!REFRESHABLE_SCREENS.has(activeScreenId)) return;
+    const loader = onScreenShow[activeScreenId];
+    if(loader) Promise.resolve().then(loader).catch(err => console.error(err));
+  }
+  window.addEventListener('offline', () => toast(OFFLINE_ERROR));
+  window.addEventListener('online', () => { toast('Back online.'); refreshActiveScreen(); });
+  let hiddenAt = 0;
+  document.addEventListener('visibilitychange', () => {
+    if(document.hidden){ hiddenAt = Date.now(); return; }
+    // Coming back after a while: show fresh orders/messages.
+    if(hiddenAt && Date.now() - hiddenAt > 30000) refreshActiveScreen();
+  });
+
+  // ===== Android (Capacitor) integration =====
+  // The hardware/gesture Back button walks back through the app's own screen
+  // history instead of closing the app from any screen. On a top-level
+  // screen it returns to the role's home first, and only then leaves the app.
+  function handleBackButton(){
+    const App = window.Capacitor.Plugins.App;
+    if(activeScreenId === 'splash') return App.exitApp();
+    if(navStack.length > 1){ goBack(); return; }
+    if(activeScreenId === 'register'){ showScreen('login', { reset: true }); return; }
+    const home = currentUser ? homeByRole[currentRole] : null;
+    if(home && activeScreenId !== home){ showScreen(home, { reset: true }); return; }
+    if(!currentUser && activeScreenId !== 'login'){ showScreen('login', { reset: true }); return; }
+    // Keep the app in memory (like pressing Home) rather than destroying it.
+    if(typeof App.minimizeApp === 'function') App.minimizeApp().catch(() => App.exitApp());
+    else App.exitApp();
+  }
+  function setupNativeShell(){
+    if(!IS_NATIVE) return;
+    document.body.classList.add('native-app');
+    const plugins = window.Capacitor.Plugins || {};
+    if(plugins.App && typeof plugins.App.addListener === 'function'){
+      plugins.App.addListener('backButton', handleBackButton);
+    }
+  }
+
+  setRole(null);
+  updateCartBadges();
+  setupNativeShell();
+  startApp();
+</script>
+
+</body>
+</html>

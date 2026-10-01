@@ -1,0 +1,62 @@
+# Render Blueprint for the ProFarms API (https://render.com/docs/blueprint-spec).
+#
+# Render -> New -> Blueprint -> pick this GitHub repo. Values marked
+# `sync: false` are secrets: Render asks for them in the dashboard and they
+# are never stored in this file or in git.
+#
+# The PostgreSQL database is created by this blueprint on Render and wired
+# into DATABASE_URL automatically (private network, same region). Photos go
+# to Cloudflare R2 (see DEPLOYMENT.md): Render's web service disk is wiped
+# on every deploy.
+databases:
+  - name: profarms-db
+    databaseName: profarms
+    user: profarms
+    region: singapore
+    # Paid (~US$6/month) on purpose: Render's FREE PostgreSQL is deleted 30
+    # days after creation, which would wipe every account and order. Keep
+    # "basic-256mb" or larger for real users; it includes daily backups.
+    plan: basic-256mb
+    ipAllowList: []           # no public access; only Render services can connect
+
+services:
+  - type: web
+    name: profarms-api
+    runtime: node
+    rootDir: PROFARMS
+    plan: free              # sleeps after 15 min idle; first request then takes ~1 min. Use "starter" for real users.
+    region: singapore       # closest Render region to the Philippines
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true        # every push to the default branch redeploys
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL          # internal address of profarms-db above (no SSL needed inside Render)
+        fromDatabase:
+          name: profarms-db
+          property: connectionString
+      # --- Cloudflare R2 (S3-compatible) ---
+      - key: STORAGE_DRIVER
+        value: s3
+      - key: S3_REGION
+        value: auto
+      - key: S3_FORCE_PATH_STYLE
+        value: "false"
+      - key: S3_BUCKET             # e.g. profarms-uploads
+        sync: false
+      - key: S3_ENDPOINT           # https://<account-id>.r2.cloudflarestorage.com
+        sync: false
+      - key: S3_ACCESS_KEY_ID      # R2 API token (Object Read & Write, this bucket only)
+        sync: false
+      - key: S3_SECRET_ACCESS_KEY
+        sync: false
+      - key: S3_PUBLIC_BASE_URL    # optional r2.dev / custom-domain URL; empty = photos stream through the API
+        sync: false
+      - key: CORS_ORIGINS
+        value: https://localhost
+      - key: APP_TIMEZONE
+        value: Asia/Manila

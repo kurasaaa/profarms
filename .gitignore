@@ -1,0 +1,35 @@
+# --- secrets: never commit ---
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+keystore.properties
+*.pem
+*.p12
+
+# --- dependencies / build output ---
+node_modules/
+PROFARMS/mobile/www/
+PROFARMS/mobile/android/app/build/
+PROFARMS/mobile/android/build/
+PROFARMS/mobile/android/.gradle/
+PROFARMS/mobile/android/local.properties
+PROFARMS/mobile/android/app/release/
+PROFARMS/mobile/android/.idea/
+PROFARMS/mobile/android/captures/
+*.apk
+*.aab
+
+# --- local runtime data (contains real users' emails and password hashes) ---
+PROFARMS/data/*
+!PROFARMS/data/.gitkeep
+PROFARMS/uploads/*
+!PROFARMS/uploads/.gitkeep
+
+# --- OS / editor ---
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+*.log

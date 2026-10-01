@@ -1,0 +1,13 @@
+{
+  "_comment": "API server used by each Android build. Only 'production' ships to users. Override any value with --api <url> or the PROFARMS_API_URL environment variable.",
+  "emulator": {
+    "apiOrigin": "http://10.0.2.2:4001"
+  },
+  "lan": {
+    "apiOrigin": "",
+    "port": 4001
+  },
+  "production": {
+    "apiOrigin": "https://api.YOUR-DOMAIN.example"
+  }
+}

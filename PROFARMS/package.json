@@ -1,0 +1,31 @@
+{
+  "name": "profarms",
+  "version": "3.0.0",
+  "private": true,
+  "description": "ProFarms - marketplace connecting buyers, sellers, and riders. Node/Express API on PostgreSQL with S3-compatible photo storage; web + Android (Capacitor) frontend.",
+  "main": "server.js",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=20.12"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "migrate": "node tools/migrate.js",
+    "seed": "node tools/seed.js",
+    "import-json": "node tools/import-json.js",
+    "reset": "node -e \"require('fs').rmSync('data/pglite',{recursive:true,force:true})\" && node tools/seed.js",
+    "test": "node --test --test-concurrency=1 \"tests/**/*.test.js\""
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1143.0",
+    "@electric-sql/pglite": "^0.5.8",
+    "compression": "^1.8.2",
+    "cors": "^2.8.5",
+    "express": "^4.19.2",
+    "express-rate-limit": "^8.7.0",
+    "helmet": "^8.3.0",
+    "multer": "^2.0.0",
+    "pg": "^8.23.0"
+  }
+}
