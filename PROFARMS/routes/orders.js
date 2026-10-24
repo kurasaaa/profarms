@@ -22,7 +22,7 @@ const notify = require("../lib/notify");
 const { requireAuth, requireRole } = require("../lib/auth");
 const { uploadProofImage, saveImage, discardImage } = require("../middleware/upload");
 const { ah } = require("../lib/http");
-const { str, positiveInt, money, id: parseId } = require("../lib/validate");
+const { str, positiveInt, money, latLng, id: parseId } = require("../lib/validate");
 const {
   DELIVERY_FEE,
   RIDER_FEE,
@@ -76,7 +76,11 @@ const IDEMPOTENCY_KEY = /^[A-Za-z0-9_-]{8,80}$/;
 // BUYER: place an order
 // ---------------------------------------------------------------------------
 // POST /api/orders
-// body: { listingId, qty, note?, idempotencyKey? }
+// body: { listingId, qty, note?, idempotencyKey?, dropoffLat?, dropoffLng? }
+//
+// dropoffLat/Lng: the buyer's GPS position at checkout, used for the rider's
+// map and the buyer's ETA. Optional; the typed address in `note` is required
+// by the app either way.
 //
 // idempotencyKey: a random string the app generates once per cart line. If
 // the phone loses signal after the server saved the order, the retry sends
@@ -91,6 +95,10 @@ router.post("/", requireRole("buyer"), ah(async (req, res) => {
   if (qty === null || qty > 100000) return res.status(400).json({ error: "qty must be a whole number of 1 or more" });
   if (idempotencyKey && !IDEMPOTENCY_KEY.test(idempotencyKey)) {
     return res.status(400).json({ error: "idempotencyKey must be 8-80 letters, digits, - or _" });
+  }
+  const dropoff = latLng(req.body.dropoffLat, req.body.dropoffLng);
+  if (!dropoff && (req.body.dropoffLat != null || req.body.dropoffLng != null)) {
+    return res.status(400).json({ error: "dropoffLat/dropoffLng must be a valid GPS position" });
   }
 
   const findExisting = async (q) => {
@@ -124,19 +132,21 @@ router.post("/", requireRole("buyer"), ah(async (req, res) => {
 
       const { rows: [created] } = await q.query(
         `INSERT INTO orders (buyer_id, seller_id, listing_id, product_name, image_url, qty, unit, unit_price,
-                             subtotal, delivery_fee, total, rider_fee, status, note, timeline, idempotency_key)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 'pending', $13, $14::jsonb, $15)
+                             subtotal, delivery_fee, total, rider_fee, status, note, timeline, idempotency_key,
+                             dropoff_lat, dropoff_lng)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 'pending', $13, $14::jsonb, $15, $16, $17)
          RETURNING id`,
         [
           buyer.id, listing.seller_id, listingId, listing.name, listing.image_url, qty, listing.unit, unitPrice,
           subtotal, DELIVERY_FEE, money(subtotal + DELIVERY_FEE), RIDER_FEE,
-          str(req.body.note, 300), timelineEntry("pending", "Buyer placed the order"), idempotencyKey
+          str(req.body.note, 300), timelineEntry("pending", "Buyer placed the order"), idempotencyKey,
+          dropoff ? dropoff.lat : null, dropoff ? dropoff.lng : null
         ]
       );
 
       await notify.push(q, {
         userId: listing.seller_id,
-        icon: "🧾",
+        icon: "receipt",
         title: "New order received",
         body: `${buyer.name} ordered ${qty}${listing.unit} ${listing.name}`,
         orderId: created.id
@@ -247,18 +257,18 @@ function sellerStatusRoute({ nextStatus, notifyBuyer, restockOnMove }) {
 // ---------------------------------------------------------------------------
 router.patch("/:id/accept", requireRole("seller"), sellerStatusRoute({
   nextStatus: "accepted",
-  notifyBuyer: { icon: "👍", title: "Seller accepted your order" }
+  notifyBuyer: { icon: "check", title: "Seller accepted your order" }
 }));
 
 router.patch("/:id/decline", requireRole("seller"), sellerStatusRoute({
   nextStatus: "declined",
-  notifyBuyer: { icon: "❌", title: "Seller declined your order" },
+  notifyBuyer: { icon: "x", title: "Seller declined your order" },
   restockOnMove: true
 }));
 
 router.patch("/:id/ready", requireRole("seller"), sellerStatusRoute({
   nextStatus: "ready_for_pickup",
-  notifyBuyer: { icon: "📦", title: "Your order is packed and waiting for a rider" }
+  notifyBuyer: { icon: "box", title: "Your order is packed and waiting for a rider" }
 }));
 
 // ---------------------------------------------------------------------------
@@ -279,7 +289,7 @@ router.patch("/:id/cancel", requireRole("buyer"), ah(async (req, res) => {
     await restock(q, order);
     await notify.push(q, {
       userId: order.seller_id,
-      icon: "🚫",
+      icon: "x",
       title: "Buyer cancelled an order",
       body: `${order.product_name} - order #${order.id}`,
       orderId: order.id
@@ -313,14 +323,14 @@ router.patch("/:id/grab", requireRole("rider"), ah(async (req, res) => {
 
     await notify.push(q, {
       userId: order.buyer_id,
-      icon: "🚚",
+      icon: "bike",
       title: "A rider is on the way",
       body: `${rider.name} is delivering order #${order.id}`,
       orderId: order.id
     });
     await notify.push(q, {
       userId: order.seller_id,
-      icon: "🛵",
+      icon: "bike",
       title: "Rider picked up an order",
       body: `${rider.name} took order #${order.id}`,
       orderId: order.id
@@ -330,6 +340,26 @@ router.patch("/:id/grab", requireRole("rider"), ah(async (req, res) => {
 
   if (result.error) return res.status(result.status).json({ error: result.error });
   res.json({ order: result.order });
+}));
+
+// PATCH /api/orders/:id/location   body: { lat, lng }
+// The assigned rider's phone reports its GPS position (~every 10 s while the
+// app is open). Only the latest point is stored; the buyer's tracking screen
+// polls the order and draws it. One guarded UPDATE, so no lock is needed: a
+// position for an order that is not this rider's active delivery changes nothing.
+router.patch("/:id/location", requireRole("rider"), ah(async (req, res) => {
+  const id = parseId(req.params.id);
+  if (!id) return res.status(404).json({ error: "Order not found" });
+  const point = latLng(req.body.lat, req.body.lng);
+  if (!point) return res.status(400).json({ error: "lat and lng must be a valid GPS position" });
+
+  const { rowCount } = await db.query(
+    `UPDATE orders SET rider_lat = $3, rider_lng = $4, rider_location_at = now()
+     WHERE id = $1 AND rider_id = $2 AND status = 'out_for_delivery'`,
+    [id, req.user.id, point.lat, point.lng]
+  );
+  if (!rowCount) return res.status(409).json({ error: "This is not your active delivery" });
+  res.json({ ok: true });
 }));
 
 // PATCH /api/orders/:id/deliver  (multipart/form-data)   file: proof (optional)
@@ -358,11 +388,13 @@ router.patch("/:id/deliver", requireRole("rider"), uploadProofImage, ah(async (r
       if (problem) return problem;
 
       if (proofUrl) await q.query("UPDATE orders SET proof_image_url = $2 WHERE id = $1", [id, proofUrl]);
-      await setStatus(q, id, "delivered", proofUrl ? "Proof photo uploaded" : "", ", delivered_at = now()");
+      // The rider's position is only shared during the trip; erase it on arrival.
+      await setStatus(q, id, "delivered", proofUrl ? "Proof photo uploaded" : "",
+        ", delivered_at = now(), rider_lat = NULL, rider_lng = NULL, rider_location_at = NULL");
 
       await notify.push(q, {
         userId: order.buyer_id,
-        icon: "✅",
+        icon: "check",
         title: "Order delivered",
         body: `${order.product_name} has arrived`,
         orderId: order.id
@@ -370,7 +402,7 @@ router.patch("/:id/deliver", requireRole("rider"), uploadProofImage, ah(async (r
       const { rows: [buyer] } = await q.query("SELECT name FROM users WHERE id = $1", [order.buyer_id]);
       await notify.push(q, {
         userId: order.seller_id,
-        icon: "✅",
+        icon: "check",
         title: "Order delivered",
         body: `Order #${order.id} reached ${buyer ? buyer.name : "the buyer"}`,
         orderId: order.id

@@ -66,7 +66,7 @@ router.post("/", limits.messages, ah(async (req, res) => {
     );
     await notify.push(q, {
       userId: toUserId,
-      icon: "💬",
+      icon: "message",
       title: `New message from ${from.name}`,
       body: text.slice(0, 80)
     });

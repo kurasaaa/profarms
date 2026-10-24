@@ -1,9 +1,8 @@
 // lib/mappers.js
 // ---------------------------------------------------------------------------
-// Database rows (snake_case, numeric columns as strings) -> the exact JSON
-// shapes the API has always returned (camelCase, ids as strings, money as
-// numbers). Keeping this in one file is what lets the frontend stay unchanged
-// after the move from db.json to PostgreSQL.
+// Database rows (snake_case, numeric columns as strings) -> the JSON shapes
+// the API returns (camelCase, ids as strings, money as numbers). Keeping this
+// in one file keeps the database layout and the app's data format independent.
 // ---------------------------------------------------------------------------
 
 const idStr = (v) => (v === null || v === undefined ? null : String(v));
@@ -82,6 +81,10 @@ function order(r) {
     riderName: r.rider_name ?? null,
     proofImageUrl: r.proof_image_url,
     note: r.note,
+    dropoff: r.dropoff_lat != null ? { lat: r.dropoff_lat, lng: r.dropoff_lng } : null,
+    riderLocation: r.rider_lat != null
+      ? { lat: r.rider_lat, lng: r.rider_lng, at: iso(r.rider_location_at) }
+      : null,
     timeline: Array.isArray(r.timeline) ? r.timeline : [],
     createdAt: iso(r.created_at),
     updatedAt: iso(r.updated_at),

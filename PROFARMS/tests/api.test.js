@@ -328,6 +328,43 @@ test("order lifecycle: seller -> rider -> delivered, with role and ownership che
   assert.equal((await call("GET", `/api/orders/stats/rider/${winner.id}`, { token: loser.token })).status, 403);
 });
 
+test("live tracking: only the assigned rider shares, only during the trip, erased on delivery", async () => {
+  const { buyer, buyer2, seller, rider, rider2 } = users;
+  const bad = await call("POST", "/api/orders", { token: buyer.token, body: { listingId: listing.id, qty: 1, dropoffLat: 95, dropoffLng: 120 } });
+  assert.equal(bad.status, 400, "latitude out of range");
+
+  const created = await call("POST", "/api/orders", {
+    token: buyer.token, body: { listingId: listing.id, qty: 1, dropoffLat: 10.3157, dropoffLng: 123.8854 }
+  });
+  assert.equal(created.status, 201, JSON.stringify(created.body));
+  const o = created.body.order;
+  assert.deepEqual(o.dropoff, { lat: 10.3157, lng: 123.8854 });
+  assert.equal(o.riderLocation, null);
+
+  const loc = (who, body = { lat: 10.31, lng: 123.89 }) => call("PATCH", `/api/orders/${o.id}/location`, { token: who.token, body });
+  assert.equal((await loc(rider)).status, 409, "no rider yet");
+  await call("PATCH", `/api/orders/${o.id}/accept`, { token: seller.token });
+  await call("PATCH", `/api/orders/${o.id}/ready`, { token: seller.token });
+  assert.equal((await call("PATCH", `/api/orders/${o.id}/grab`, { token: rider.token })).status, 200);
+
+  assert.equal((await loc(buyer)).status, 403, "buyers cannot post a rider position");
+  assert.equal((await loc(rider2)).status, 409, "another rider's delivery");
+  assert.equal((await loc(rider, { lat: "abc", lng: 1 })).status, 400);
+  assert.equal((await loc(rider, { lat: 10.31 })).status, 400, "lng missing");
+  assert.equal((await loc(rider)).status, 200);
+
+  const seen = (await call("GET", `/api/orders/${o.id}`, { token: buyer.token })).body.order;
+  assert.equal(seen.riderLocation.lat, 10.31);
+  assert.equal(seen.riderLocation.lng, 123.89);
+  assert.ok(seen.riderLocation.at);
+  assert.equal((await call("GET", `/api/orders/${o.id}`, { token: buyer2.token })).status, 404, "other buyers see nothing");
+
+  const done = await call("PATCH", `/api/orders/${o.id}/deliver`, { token: rider.token, form: imageForm({}) });
+  assert.equal(done.status, 200, JSON.stringify(done.body));
+  assert.equal(done.body.order.riderLocation, null, "position erased on delivery");
+  assert.equal((await loc(rider)).status, 409, "no sharing after delivery");
+});
+
 test("cancel and decline give the stock back", async () => {
   const { buyer, buyer2, seller } = users;
   const stock = async () => (await call("GET", `/api/listings/${listing.id}`)).body.listing.qty;

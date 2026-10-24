@@ -39,7 +39,8 @@ function corsOptions() {
 }
 
 function helmetOptions() {
-  const imgSrc = ["'self'", "data:", "blob:"];
+  // OpenStreetMap tiles for the live delivery map (public/vendor/leaflet).
+  const imgSrc = ["'self'", "data:", "blob:", "https://tile.openstreetmap.org"];
   if (config.S3.publicBaseUrl) imgSrc.push(new URL(config.S3.publicBaseUrl).origin);
   return {
     contentSecurityPolicy: {

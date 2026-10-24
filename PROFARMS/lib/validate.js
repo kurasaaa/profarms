@@ -62,9 +62,18 @@ function id(value) {
   return /^[1-9]\d{0,17}$/.test(s) ? s : null;
 }
 
+// A GPS point from a phone: { lat, lng } within the globe's range, or null.
+function latLng(lat, lng) {
+  if (lat === null || lat === undefined || lat === "" || lng === null || lng === undefined || lng === "") return null;
+  const a = Number(lat);
+  const b = Number(lng);
+  if (!Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a) > 90 || Math.abs(b) > 180) return null;
+  return { lat: a, lng: b };
+}
+
 // For ILIKE '%...%' searches: make % and _ typed by the user match literally.
 function likeContains(value) {
   return `%${String(value).replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 }
 
-module.exports = { str, nonNegativeNumber, positiveInt, isEmail, money, bool, id, likeContains };
+module.exports = { str, nonNegativeNumber, positiveInt, isEmail, money, bool, id, latLng, likeContains };

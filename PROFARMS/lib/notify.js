@@ -17,7 +17,7 @@ async function push(q, { userId, icon, title, body, orderId = null }) {
   await q.query(
     `INSERT INTO notifications (user_id, icon, title, body, order_id)
      VALUES ($1, $2, $3, $4, $5)`,
-    [userId, icon || "🔔", String(title || "").slice(0, 200), String(body || "").slice(0, 500), orderId]
+    [userId, icon || "bell", String(title || "").slice(0, 200), String(body || "").slice(0, 500), orderId]
   );
 }
 
