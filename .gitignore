@@ -33,3 +33,7 @@ Thumbs.db
 desktop.ini
 .vscode/
 *.log
+
+# --- AI notes / report drafts ---
+CLAUDE.md
+*.docx
