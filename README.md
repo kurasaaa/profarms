@@ -3,7 +3,7 @@
 ProFarms is a marketplace that connects **buyers**, **sellers** (farmers) and **riders** (delivery). It consists of a Node.js/Express API backed by PostgreSQL and S3-compatible photo storage, and a single-page frontend that is served on the web and packaged as an Android app with Capacitor.
 
 - Production API: `https://profarms-api.onrender.com` (Render web service, Singapore region)
-- Database: Neon PostgreSQL; photos: Cloudflare R2 (see `render.yaml`, `DEPLOYMENT.md`)
+- Database: Neon PostgreSQL; photos: Cloudflare R2 (see `render.yaml`)
 
 ## Project Overview
 
@@ -11,7 +11,7 @@ All three roles work on the same order row; each role may only move it to its ow
 
 ## Engineering Background
 
-_Not documented in the project files_ beyond the design notes in `AUDIT.md`, `ARCHITECTURE.md` and `DATABASE.md`. Key decisions recorded there: the original single JSON-file store was replaced by PostgreSQL (free-host disks are wiped on deploy and a JSON file cannot be shared by several processes), and the Android app bundles the frontend so users need no laptop or local network.
+_Not documented in the project files_ beyond the design decisions below: the original single JSON-file store was replaced by PostgreSQL (free-host disks are wiped on deploy and a JSON file cannot be shared by several processes), and the Android app bundles the frontend so users need no laptop or local network.
 
 ## Components and Hardware
 
@@ -41,8 +41,6 @@ flowchart TD
   API --> S3[("S3-compatible storage<br/>Cloudflare R2, or local uploads/ in dev")]
 ```
 
-More detail: [ARCHITECTURE.md](ARCHITECTURE.md), [DATABASE.md](DATABASE.md), [ENVIRONMENT.md](ENVIRONMENT.md), [DEPLOYMENT.md](DEPLOYMENT.md), [README_DEPLOYMENT.md](README_DEPLOYMENT.md), [ANDROID.md](ANDROID.md), [AUDIT.md](AUDIT.md), and the API reference in [PROFARMS/README.md](PROFARMS/README.md).
-
 ## Working Principle
 
 1. A user registers or logs in; the server returns a random token and stores only its SHA-256 hash.
@@ -67,7 +65,7 @@ ready_for_pickup: ["out_for_delivery"],
 out_for_delivery: ["delivered"]
 ```
 
-Other implemented rules (from `ARCHITECTURE.md` / `PROFARMS/README.md`): sessions expire after `SESSION_TTL_DAYS` of inactivity (default 30); minimum password length 8; upload cap 5 MB with content-signature check; rate limits per 15 min (API 3000 per IP, login/register 50 per IP, failed logins 10 per IP+email); checkout creates one order per cart line with an idempotency key so retries never duplicate; tracking polls every 4 s and chat every 5 s.
+Other implemented rules: sessions expire after `SESSION_TTL_DAYS` of inactivity (default 30); minimum password length 8; upload cap 5 MB with content-signature check; rate limits per 15 min (API 3000 per IP, login/register 50 per IP, failed logins 10 per IP+email); checkout creates one order per cart line with an idempotency key so retries never duplicate; tracking polls every 4 s and chat every 5 s.
 
 ## Installation and Setup
 
@@ -76,14 +74,15 @@ Requires Node.js 22+. Without `DATABASE_URL` the server uses an embedded Postgre
 ```bash
 cd PROFARMS
 npm install
-npm run seed      # optional demo accounts (see PROFARMS/README.md)
+npm run seed      # optional demo accounts and products (password `profarms123` for all three)
 npm start         # http://localhost:4001
 npm test
 ```
 
 Configuration: copy `PROFARMS/.env.example` to `PROFARMS/.env` and fill in values (never commit `.env`). Production secrets (`DATABASE_URL`, `S3_*`) are set in the Render dashboard (`render.yaml`, `sync: false`).
 
-Android build (see [ANDROID.md](ANDROID.md)):
+Android build. Needs JDK 21 and the Android SDK (Android Studio bundles both; set `JAVA_HOME` and `ANDROID_HOME`). Gradle builds inside OneDrive-synced folders often fail on locked files, so build from a clone outside OneDrive. The Android app id is `com.profarms.app`.
+
 
 ```bash
 cd PROFARMS/mobile
@@ -96,8 +95,8 @@ npm run apk:debug      # or apk:release / aab:release (needs keystore.properties
 
 - `npm test` in `PROFARMS/` runs 26 tests (API, import, offline cache) against in-memory PGlite. Run during this documentation pass: 26 passed, 0 failed.
 - CI additionally runs `tests/api.test.js` against PostgreSQL 16.
-- `PROFARMS/tools/smoke-remote.js`: 18 live checks against the deployed API (recorded as passing in `DEPLOYMENT.md`).
-- Physical-device test checklist: listed in `ANDROID.md` as still to do.
+- `PROFARMS/tools/smoke-remote.js`: 18 live checks against the deployed API, recorded as passing (18/18).
+- Testing on a physical Android device is still to do.
 
 ## Limitations and Future Improvements
 
@@ -110,7 +109,6 @@ npm run apk:debug      # or apk:release / aab:release (needs keystore.properties
 ```
 .github/workflows/ci.yml   CI
 render.yaml                Render blueprint
-*.md                       ARCHITECTURE, DATABASE, DEPLOYMENT, ENVIRONMENT, ANDROID, AUDIT, README_DEPLOYMENT
 PROFARMS/
   server.js app.js config.js db.js   API entry, app, settings, DB layer
   db/migrations/                     SQL schema

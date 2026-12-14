@@ -37,3 +37,7 @@ desktop.ini
 # --- AI notes / report drafts ---
 CLAUDE.md
 *.docx
+
+# --- documentation: only the root README.md is tracked ---
+*.md
+!/README.md

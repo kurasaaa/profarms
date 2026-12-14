@@ -7,7 +7,7 @@
 # The database is Neon PostgreSQL (free tier, does not expire; Singapore) and
 # photos go to Cloudflare R2 -- both outside Render, because Render's web
 # service disk is wiped on every deploy and Render's own free PostgreSQL is
-# deleted after 30 days. See DEPLOYMENT.md. Everything here is free-tier, so
+# deleted after 30 days. Everything here is free-tier, so
 # no payment card is needed on Render.
 
 services:
